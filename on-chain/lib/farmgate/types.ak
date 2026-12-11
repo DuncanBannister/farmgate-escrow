@@ -78,7 +78,10 @@ pub fn terms_hash(terms: OrderTerms) -> ByteArray {
 pub fn initial_state(terms: OrderTerms) -> OrderState {
   OrderState {
     terms_hash: terms_hash(terms),
-    tallies: list.map(terms.farmers, fn(_) { Tally { collected: 0, advanced: 0 } }),
+    tallies: list.map(
+      terms.farmers,
+      fn(_) { Tally { collected: 0, advanced: 0 } },
+    ),
     total_collected: 0,
     receipts: 0,
   }
@@ -95,11 +98,10 @@ pub fn terms_valid(terms: OrderTerms) -> Bool {
   let fp = terms.farmer_price_per_unit
   let n = list.length(terms.farmers)
   let farmer_addresses = list.map(terms.farmers, fn(f) { f.address })
-  let all_addresses =
-    list.concat(
-      farmer_addresses,
-      [terms.buyer_address, terms.coop_address, terms.fee_address],
-    )
+  let all_addresses = list.concat(
+    farmer_addresses,
+    [terms.buyer_address, terms.coop_address, terms.fee_address],
+  )
   and {
     terms.advance_pct >= 0,
     terms.advance_pct <= 100,

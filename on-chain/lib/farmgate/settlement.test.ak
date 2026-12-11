@@ -118,13 +118,12 @@ test settle_zero_advance() {
 // pro-rata, and the advances already cover each farmer's entitlement.
 test settle_two_farmers_pro_rata() {
   let t = terms(50, [farmer(farmer_a), farmer(farmer_b)])
-  let s =
-    state(
-      [
-        Tally { collected: 600, advanced: 2_400_000_000 },
-        Tally { collected: 400, advanced: 1_600_000_000 },
-      ],
-    )
+  let s = state(
+    [
+      Tally { collected: 600, advanced: 2_400_000_000 },
+      Tally { collected: 400, advanced: 1_600_000_000 },
+    ],
+  )
   settle(t, s, 500, 6_001_500_000) == Settlement {
     farmer_payouts: [0, 0],
     fee: 50_000_000,

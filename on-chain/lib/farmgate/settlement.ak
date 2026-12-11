@@ -38,25 +38,22 @@ pub fn settle(
   wallet_lovelace: Int,
 ) -> Settlement {
   let total = state.total_collected
-  let entitlement =
-    fn(tally: Tally) {
-      if total == 0 {
-        0
-      } else {
-        accepted_units * tally.collected * terms.farmer_price_per_unit / total
-      }
+  let entitlement = fn(tally: Tally) {
+    if total == 0 {
+      0
+    } else {
+      accepted_units * tally.collected * terms.farmer_price_per_unit / total
     }
-  let farmer_payouts =
-    list.map(
-      state.tallies,
-      fn(tally) { max(0, entitlement(tally) - tally.advanced) },
-    )
-  let farmers_cost =
-    list.foldl(
-      state.tallies,
-      0,
-      fn(tally, acc) { acc + max(tally.advanced, entitlement(tally)) },
-    )
+  }
+  let farmer_payouts = list.map(
+    state.tallies,
+    fn(tally) { max(0, entitlement(tally) - tally.advanced) },
+  )
+  let farmers_cost = list.foldl(
+    state.tallies,
+    0,
+    fn(tally, acc) { acc + max(tally.advanced, entitlement(tally)) },
+  )
   let accepted_value = accepted_units * terms.buyer_price_per_unit
   let fee = accepted_value * terms.fee_bps / 10000
   let coop = max(0, accepted_value - fee - farmers_cost)
