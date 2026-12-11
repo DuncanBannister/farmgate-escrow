@@ -15,8 +15,13 @@ describe("order terms encoding", () => {
   it("fingerprint matches the one the chain computes", () => {
     // Pinned by `fixture_terms_hash` in on-chain/lib/farmgate/settlement.test.ak.
     expect(termsHash(terms(60, [farmer(farmerA)]))).toBe(
-      "d5ef00c5af146ded834fd54abe8e6afe2be9809e26e00b500f64e30cc30e4d73",
+      "4f273ed94f50f3e9425b0a3cd5c428c9b6024d3a15dc5171e53541e87679f525",
     );
+  });
+
+  it("round-trips a stablecoin order through transaction metadata", () => {
+    const t = { ...terms(30, [farmer(farmerA)]), currency: { policy: "0d".repeat(28), name: "74555344" } };
+    expect(termsFromMetadata(JSON.parse(JSON.stringify(termsToMetadata(t))))).toEqual(t);
   });
 
   it("round-trips through transaction metadata", () => {

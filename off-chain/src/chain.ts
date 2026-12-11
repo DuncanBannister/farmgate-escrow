@@ -2,7 +2,7 @@
 import { type IFetcher, type UTxO, deserializeDatum, resolveDataHash, resolveScriptHash } from "@meshsdk/core";
 
 import type { OrderScripts } from "./scripts.js";
-import { type OrderState, orderStateFromJson } from "./terms.js";
+import { ADA, type Currency, type OrderState, orderStateFromJson, unitOf } from "./terms.js";
 
 /**
  * The UTxO with its datum hash recomputed from its inline datum. Some indexer
@@ -38,12 +38,19 @@ export function orderStateOf(utxo: UTxO, scripts: OrderScripts): OrderState {
   return orderStateFromJson(entry.v);
 }
 
+/**
+ * The order's wallet, state, and how much of the order's currency it holds
+ * (`amount`; equal to `lovelace` for an ADA order).
+ */
 export async function readOrder(
   provider: IFetcher,
   scripts: OrderScripts,
-): Promise<{ utxo: UTxO; state: OrderState; lovelace: bigint } | undefined> {
+  currency: Currency = ADA,
+): Promise<{ utxo: UTxO; state: OrderState; lovelace: bigint; amount: bigint } | undefined> {
   const utxo = await findWalletUtxo(provider, scripts);
   if (!utxo) return undefined;
-  const lovelace = BigInt(utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0");
-  return { utxo, state: orderStateOf(utxo, scripts), lovelace };
+  const quantity = (unit: string) =>
+    BigInt(utxo.output.amount.find((a) => a.unit === unit)?.quantity ?? "0");
+  const state = orderStateOf(utxo, scripts);
+  return { utxo, state, lovelace: quantity("lovelace"), amount: quantity(unitOf(currency)) };
 }

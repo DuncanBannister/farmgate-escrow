@@ -19,11 +19,31 @@ export interface Farmer {
   address: string;
 }
 
-/** Everything agreed when an order opens. Prices are lovelace per unit. */
+/**
+ * The currency an order is priced and paid in: ADA (both fields empty) or a
+ * token such as a stablecoin (its policy id and hex asset name).
+ */
+export interface Currency {
+  policy: string;
+  name: string;
+}
+
+export const ADA: Currency = { policy: "", name: "" };
+
+export const isAda = (c: Currency) => c.policy === "" && c.name === "";
+
+/** Mesh's unit for a currency: "lovelace", or policy id + asset name. */
+export const unitOf = (c: Currency) => (isAda(c) ? "lovelace" : c.policy + c.name);
+
+/**
+ * Everything agreed when an order opens. Prices are in the currency's
+ * smallest unit (lovelace for ADA) per unit of produce.
+ */
 export interface OrderTerms {
   seed: { txHash: string; outputIndex: number };
   product: string;
   unit: string;
+  currency: Currency;
   buyer: string;
   buyerAddress: string;
   coopAddress: string;
@@ -68,6 +88,7 @@ export function termsToData(t: OrderTerms): Data {
     mConStr0([t.seed.txHash, BigInt(t.seed.outputIndex)]),
     stringToHex(t.product),
     stringToHex(t.unit),
+    mConStr0([t.currency.policy, t.currency.name]),
     t.buyer,
     addressToData(t.buyerAddress),
     addressToData(t.coopAddress),

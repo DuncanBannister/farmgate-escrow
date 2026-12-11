@@ -2,7 +2,16 @@
 // smart wallet and our two scripts. Runs when a devnet is up (INDEXER_URL, or
 // the default Yaci address) and the blueprint is bundled; skips otherwise,
 // unless CARDANO_INIT_REQUIRE_DEVNET is set, which makes a skip a failure.
-import { MeshWallet, deserializeAddress, pubKeyAddress, serializeAddressObj } from "@meshsdk/core";
+import {
+  MeshWallet,
+  deserializeAddress,
+  mint,
+  output,
+  pubKeyAddress,
+  resolveNativeScriptHash,
+  serializeAddressObj,
+  stringToHex,
+} from "@meshsdk/core";
 import { settingsScriptAddress } from "@contracts-library/meshjs";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -11,6 +20,7 @@ import { readOrder } from "./chain.js";
 import {
   type Account,
   NETWORK_ID,
+  amountAt,
   build,
   chainNowMs,
   devnetReachable,
@@ -33,7 +43,7 @@ import {
 } from "./order.js";
 import { orderScripts } from "./scripts.js";
 import { advanceFor, settle } from "./settlement.js";
-import type { OrderTerms } from "./terms.js";
+import { ADA, type Currency, type OrderTerms, unitOf } from "./terms.js";
 
 const reachable = (await devnetReachable()) && bundledBlueprint !== null;
 if (!reachable && process.env.CARDANO_INIT_REQUIRE_DEVNET) {
@@ -86,14 +96,28 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
     settingsPolicy = launch.settingsPolicy;
   }, 240_000);
 
-  async function newOrder(advancePct: number, farmers: Account[]): Promise<OrderTerms> {
+  async function newOrder(
+    advancePct: number,
+    farmers: Account[],
+    currency: Currency = ADA,
+  ): Promise<OrderTerms> {
     // Each order gets its own buyer: funding locks 10,000 ADA.
-    buyer = await fundedAccount(provider);
+    return newOrderFor(await fundedAccount(provider), advancePct, farmers, currency);
+  }
+
+  async function newOrderFor(
+    who: Account,
+    advancePct: number,
+    farmers: Account[],
+    currency: Currency,
+  ): Promise<OrderTerms> {
+    buyer = who;
     const seed = (await provider.fetchAddressUTxOs(buyer.address))[0]!;
     return {
       seed: seed.input,
       product: "green coffee",
       unit: "60 kg bag",
+      currency,
       buyer: buyer.keyHash,
       buyerAddress: buyer.enterpriseAddress,
       // The co-op pays collection fees from its own address, so the change
@@ -151,7 +175,7 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
       terms: t,
       walletUtxo: opened.utxo,
       state: opened.state,
-      lovelace: t.maxUnits * t.buyerPricePerUnit,
+      amount: t.maxUnits * t.buyerPricePerUnit,
       networkId: NETWORK_ID,
     });
     await signAllAndSubmit(provider, await build(provider, buyer, fund), [buyer]);
@@ -333,5 +357,56 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
     });
     await signAllAndSubmit(provider, await build(provider, buyer, parts), [buyer, ...boardSigners()]);
     expect(await readOrder(provider, scripts)).toBeUndefined();
+  }, 600_000);
+
+  it("priced in a stablecoin: advances and payouts in the token", async () => {
+    // A test dollar token the buyer mints for themselves: a stand-in for a
+    // real stablecoin, which the contracts treat the same way.
+    buyer = await fundedAccount(provider);
+    const policyScript = { type: "sig" as const, keyHash: buyer.keyHash };
+    const usd: Currency = { policy: resolveNativeScriptHash(policyScript), name: stringToHex("tUSD") };
+    const unit = unitOf(usd);
+    const supply = 20_000_000_000n;
+    await signAllAndSubmit(
+      provider,
+      await build(provider, buyer, [
+        mint.native({ script: policyScript, assets: { [usd.name]: supply } }),
+        output({ address: buyer.address, value: { [unit]: supply } }),
+      ]),
+      [buyer],
+    );
+
+    const farmers = await Promise.all([signer(), signer()]);
+    const t = await newOrderFor(buyer, 50, farmers, usd);
+    const scripts = await openAndFund(t);
+    const funded = (await readOrder(provider, scripts, usd))!;
+    expect(funded.amount).toBe(t.maxUnits * t.buyerPricePerUnit);
+
+    await collect(t, farmers, 0, 600n);
+    await collect(t, farmers, 1, 400n);
+    expect(await amountAt(provider, farmers[0]!.enterpriseAddress, unit)).toBe(advanceFor(t, 600n));
+
+    const order = (await readOrder(provider, scripts, usd))!;
+    const expected = settle(t, order.state, 1000n, order.amount);
+    const parts = settleParts({
+      terms: t,
+      walletUtxo: order.utxo,
+      state: order.state,
+      acceptedUnits: 1000n,
+      signers: [buyer.keyHash, ...boardSigners().map((b) => b.keyHash)],
+      settingsUtxo,
+      refs: refsFor(t),
+      networkId: NETWORK_ID,
+    });
+    await signAllAndSubmit(provider, await build(provider, buyer, parts), [buyer, ...boardSigners()]);
+
+    expect(await readOrder(provider, scripts, usd)).toBeUndefined();
+    expect(await amountAt(provider, farmers[0]!.enterpriseAddress, unit)).toBe(
+      advanceFor(t, 600n) + expected.farmerPayouts[0]!,
+    );
+    expect(await amountAt(provider, farmers[1]!.enterpriseAddress, unit)).toBe(
+      advanceFor(t, 400n) + expected.farmerPayouts[1]!,
+    );
+    expect(await amountAt(provider, fee.enterpriseAddress, unit)).toBe(expected.fee);
   }, 600_000);
 });

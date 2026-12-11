@@ -45,14 +45,24 @@ import {
   TERMS_METADATA_LABEL,
   adminActionToData,
   initialState,
+  isAda,
+  unitOf,
   orderStateToData,
   termsToMetadata,
 } from "./terms.js";
 
 const hashOf = (s: PlutusScript) => resolveScriptHash(s.code, s.version);
 
-const lovelaceOf = (utxo: UTxO): bigint =>
-  BigInt(utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0");
+/** How much of the order's currency a UTxO holds. */
+const amountIn = (utxo: UTxO, t: OrderTerms): bigint =>
+  BigInt(utxo.output.amount.find((a) => a.unit === unitOf(t.currency))?.quantity ?? "0");
+
+/** An output paying `amount` of the order's currency (plus minimum ADA for a token). */
+const pay = (t: OrderTerms, address: string, amount: bigint) =>
+  output({
+    address,
+    value: isAda(t.currency) ? { lovelace: amount } : { [unitOf(t.currency)]: amount },
+  });
 
 const signers = (keyHashes: string[]): PartEntry[] =>
   [...new Set(keyHashes)].map((keyHash) => guard.pubKey({ keyHash }));
@@ -233,12 +243,15 @@ export function openOrderParts(p: {
 
 // ------------------------------------------------------------------- fund
 
-/** The buyer deposits ADA into the order. Anyone may pay; only ADA is accepted. */
+/**
+ * Deposit `amount` of the order's currency. Anyone may pay; the wallet
+ * accepts only that currency.
+ */
 export function fundOrderParts(p: {
   terms: OrderTerms;
   walletUtxo: UTxO;
   state: OrderState;
-  lovelace: bigint;
+  amount: bigint;
   networkId: 0 | 1;
 }): PartEntry[] {
   const s = orderScripts(p.terms, p.networkId);
@@ -246,7 +259,7 @@ export function fundOrderParts(p: {
     script: s.wallet,
     walletUtxo: p.walletUtxo,
     datum: orderWalletDatum(s, p.state),
-    deposit: [{ unit: "lovelace", quantity: p.lovelace.toString() }],
+    deposit: [{ unit: unitOf(p.terms.currency), quantity: p.amount.toString() }],
     depositorScripts: [s.depositAllowList],
   });
 }
@@ -285,10 +298,9 @@ export function collectParts(p: {
     totalCollected: p.state.totalCollected + p.units,
     receipts: p.state.receipts + 1n,
   };
+  const currencyUnit = unitOf(t.currency);
   const remaining: Asset[] = p.walletUtxo.output.amount.map((a) =>
-    a.unit === "lovelace"
-      ? { unit: "lovelace", quantity: (BigInt(a.quantity) - advance).toString() }
-      : a,
+    a.unit === currencyUnit ? { unit: a.unit, quantity: (BigInt(a.quantity) - advance).toString() } : a,
   );
   return [
     signers([farmer.pkh, t.collector, ...p.boardSigners]),
@@ -300,7 +312,7 @@ export function collectParts(p: {
       redeemer: { data: walletSpendRedeemer() },
     }),
     referenceInput({ utxo: p.settingsUtxo }),
-    advance > 0n ? output({ address: farmer.address, value: { lovelace: advance } }) : [],
+    advance > 0n ? pay(t, farmer.address, advance) : [],
     output({
       address: p.walletUtxo.output.address,
       value: remaining,
@@ -352,7 +364,7 @@ export function settleParts(p: {
   networkId: 0 | 1;
 }): PartEntry[] {
   const t = p.terms;
-  const result = settle(t, p.state, p.acceptedUnits, lovelaceOf(p.walletUtxo));
+  const result = settle(t, p.state, p.acceptedUnits, amountIn(p.walletUtxo, t));
   const payments: Array<[string, bigint]> = [
     ...t.farmers.map((f, i): [string, bigint] => [f.address, result.farmerPayouts[i] ?? 0n]),
     [t.feeAddress, result.fee],
@@ -369,7 +381,7 @@ export function settleParts(p: {
     ),
     payments
       .filter(([, amount]) => amount > 0n)
-      .map(([address, amount]) => output({ address, value: { lovelace: amount } })),
+      .map(([address, amount]) => pay(t, address, amount)),
     p.settingsUtxo ? referenceInput({ utxo: p.settingsUtxo }) : [],
     signers(p.signers),
   ];
@@ -391,7 +403,7 @@ export function refundParts(p: {
 }): PartEntry[] {
   return [
     closeOrderParts(p.terms, p.walletUtxo, { kind: "refund" }, p.refs, p.networkId),
-    output({ address: p.terms.buyerAddress, value: { lovelace: lovelaceOf(p.walletUtxo) } }),
+    pay(p.terms, p.terms.buyerAddress, amountIn(p.walletUtxo, p.terms)),
     p.settingsUtxo ? referenceInput({ utxo: p.settingsUtxo }) : [],
     p.validFrom !== undefined ? validity({ from: p.validFrom }) : [],
     signers(p.signers),

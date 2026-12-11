@@ -20,7 +20,7 @@ import {
 } from "@contracts-library/meshjs";
 
 import { bundledBlueprint } from "./blueprint.generated.js";
-import { type OrderTerms, termsToData } from "./terms.js";
+import { type OrderTerms, isAda, termsToData } from "./terms.js";
 
 export const LANGUAGE_VERSION = "V3" as const;
 
@@ -101,12 +101,13 @@ export function orderScripts(
     allowed: [...t.farmers.map((f) => f.address), t.coopAddress, t.buyerAddress, t.feeAddress],
   });
 
-  // Deposits may only be ADA: the library always allows lovelace, and an
-  // empty list allows no other asset.
+  // Deposits may only be in the order's currency. The library always allows
+  // lovelace, so an ADA order allows no token at all, and a stablecoin order
+  // allows exactly that one token.
   const depositAllowList = assetDepositAllowListScript({
     wallet: walletCredential,
     walletTokenName: WALLET_TOKEN_NAME,
-    allowed: [],
+    allowed: isAda(t.currency) ? [] : [[t.currency.policy, [t.currency.name]]],
   });
 
   return {

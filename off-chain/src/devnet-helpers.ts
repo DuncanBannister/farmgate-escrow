@@ -198,3 +198,12 @@ export async function lovelaceAt(provider: YaciProvider, address: string): Promi
     0n,
   );
 }
+
+/** How much of `unit` (a policy id + asset name, or "lovelace") an address holds. */
+export async function amountAt(provider: YaciProvider, address: string, unit: string): Promise<bigint> {
+  const utxos = await provider.fetchAddressUTxOs(address);
+  return utxos.reduce(
+    (sum, u) => sum + BigInt(u.output.amount.find((a) => a.unit === unit)?.quantity ?? "0"),
+    0n,
+  );
+}

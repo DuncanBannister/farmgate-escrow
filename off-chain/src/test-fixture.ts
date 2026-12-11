@@ -2,7 +2,7 @@
 // so the off-chain code can be checked against the chain's own answers.
 import { pubKeyAddress, serializeAddressObj } from "@meshsdk/core";
 
-import type { Farmer, OrderState, OrderTerms, Tally } from "./terms.js";
+import { ADA, type Farmer, type OrderState, type OrderTerms, type Tally } from "./terms.js";
 
 export const buyerPkh = "b0".repeat(28);
 export const coopPkh = "c0".repeat(28);
@@ -24,6 +24,7 @@ export function termsWith(
     seed: { txHash: "5eed", outputIndex: 0 },
     product: "produce",
     unit: "kg",
+    currency: ADA,
     buyer: buyerPkh,
     buyerAddress: enterpriseAddress(buyerPkh),
     coopAddress: enterpriseAddress(coopPkh),
