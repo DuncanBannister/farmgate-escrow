@@ -17,5 +17,5 @@
     "rootDir": "src"
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/test-fixture.ts"]
+  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/test-fixture.ts", "src/devnet-helpers.ts"]
 }

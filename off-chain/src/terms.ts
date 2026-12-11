@@ -134,7 +134,12 @@ const asList = (d: JsonData): JsonData[] => {
 
 /** Read an order state back from its on-chain CBOR. */
 export function orderStateFromPlutusData(cborHex: string): OrderState {
-  const [hash, tallies, total, receipts] = asFields(deserializeDatum<JsonData>(cborHex));
+  return orderStateFromJson(deserializeDatum<JsonData>(cborHex));
+}
+
+/** Read an order state from Mesh's JSON form of on-chain data. */
+export function orderStateFromJson(json: unknown): OrderState {
+  const [hash, tallies, total, receipts] = asFields(json as JsonData);
   return {
     termsHash: asBytes(hash),
     tallies: asList(tallies).map((t) => {
