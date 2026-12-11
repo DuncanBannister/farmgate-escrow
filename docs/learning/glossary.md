@@ -30,7 +30,32 @@ as the build goes.
 - **Integer division rounds down**: `7 / 2 == 3`. Every money calculation in
   this project rounds down, so we never promise more lovelace than exists.
 
+## Transactions and smart wallets
+
+- **eUTxO (extended UTxO)**: Cardano's model. A transaction lists the boxes it
+  spends (inputs) and the boxes it creates (outputs). Validators see the whole
+  transaction at once and check it before it happens. Nothing changes halfway.
+- **Signature (`extra_signatories`)**: the list of keys that signed the
+  transaction. "The farmer signed" means the farmer's key hash is in that list.
+- **Validity range**: the time window in which a transaction is allowed to be
+  added to the chain. Validators use it to check deadlines.
+- **Smart wallet (ContractsLibrary)**: a box guarded by a reusable contract.
+  It needs M-of-N board signatures to pay out, and it runs a list of extra
+  "rule scripts" on every payout.
+- **Withdraw-0 / delegated rule script**: a trick for attaching extra rules to
+  a transaction. The rule script is run by "withdrawing 0 ADA" from its own
+  account, which forces it to approve the transaction. `order_rules` is one.
+- **NFT (wallet token)**: a one-of-a-kind token that marks *the* real order
+  box, so a fake box at the same address can't be mistaken for it.
+- **`fail` test**: a test that passes only if the code rejects the
+  transaction. We use them to prove each attack is blocked.
+
 ## Farmgate Escrow
+
+- **Tally**: one farmer's running scorecard on an order: units `collected`
+  and lovelace `advanced` so far.
+- **Collection**: one farmer delivering produce. The farmer and collector
+  co-sign, and the advance (if any) is paid straight from the escrow.
 
 - **Advance setting (`advance_pct`)**: the share of the farmer price paid at
   collection. 0% means paid after sale; 50% means half up front.

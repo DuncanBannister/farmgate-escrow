@@ -154,6 +154,15 @@ fn after_a(terms: OrderTerms, units: Int, advanced: Int) -> OrderState {
   }
 }
 
+fn after_b(terms: OrderTerms, units: Int, advanced: Int) -> OrderState {
+  OrderState {
+    terms_hash: terms_hash(terms),
+    tallies: [Tally(0, 0), Tally { collected: units, advanced }],
+    total_collected: units,
+    receipts: 1,
+  }
+}
+
 // 100 units at 8 ADA with a 60% advance: farmer A is paid 480 ADA now.
 const advance_100 = 480_000_000
 
@@ -170,6 +179,22 @@ test collect_first_delivery_pays_advance() {
       funded - advance_100,
       [pay(address.from_verification_key(farmer_a), advance_100)],
       [farmer_a, collector_pkh],
+      during_order(),
+    ),
+  )
+}
+
+test collect_farmer_b_pays_advance() {
+  let t = order_terms(60)
+  withdraw(
+    t,
+    collect_tx(
+      initial_state(t),
+      after_b(t, 100, advance_100),
+      funded,
+      funded - advance_100,
+      [pay(address.from_verification_key(farmer_b), advance_100)],
+      [farmer_b, collector_pkh],
       during_order(),
     ),
   )
