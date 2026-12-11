@@ -20,9 +20,9 @@ use cardano/certificate.{Certificate}
 use cardano/transaction.{Transaction}
 use contracts_library/smart_wallet/checks
 use contracts_library/smart_wallet/withdrawal
-use farmgate/order.{min_wallet_lovelace, paid_at_least, signed_by}
+use farmgate/order.{amount_of, min_wallet_lovelace, paid_at_least, signed_by}
 use farmgate/settlement.{advance_for}
-use farmgate/types.{Farmer, OrderState, OrderTerms, Tally, initial_state}
+use farmgate/types.{Farmer, OrderState, OrderTerms, Tally, ada, initial_state}
 
 validator order_rules(
   wallet: Credential,
@@ -63,7 +63,8 @@ fn initial_state_data(terms: OrderTerms) -> Data {
 ///   by `units > 0` and by exactly the advance owed for them;
 /// - the order's total stays within `max_units`, and one receipt is added;
 /// - that farmer and the collector both signed;
-/// - the wallet loses exactly the advance, which goes to that farmer;
+/// - the wallet loses exactly the advance, in the order's currency, which goes
+///   to that farmer (and a token-priced wallet keeps its ADA);
 /// - the escrow still holds the full order value (less advances paid so far).
 fn validate_collect(
   self: Transaction,
@@ -92,16 +93,28 @@ fn validate_collect(
     current.tallies,
     next.tallies,
   )
-  let wallet_in = assets.lovelace_of(
-    checks.sum_at_credential(
-      list.map(self.inputs, fn(input) { input.output }),
-      wallet,
-      wallet_token_name,
-    ),
+  let value_in = checks.sum_at_credential(
+    list.map(self.inputs, fn(input) { input.output }),
+    wallet,
+    wallet_token_name,
   )
-  let wallet_out = assets.lovelace_of(
-    checks.sum_at_credential(self.outputs, wallet, wallet_token_name),
+  let value_out = checks.sum_at_credential(
+    self.outputs,
+    wallet,
+    wallet_token_name,
   )
+  let wallet_in = amount_of(value_in, terms.currency)
+  let wallet_out = amount_of(value_out, terms.currency)
+  // For a token-priced order, the wallet's own ADA stays put.
+  let ada_kept = terms.currency == ada || assets.lovelace_of(value_out) >= assets.lovelace_of(
+    value_in,
+  )
+  // An ADA wallet also keeps its minimum ADA on top of the order value.
+  let reserve = if terms.currency == ada {
+    min_wallet_lovelace
+  } else {
+    0
+  }
   let advanced_so_far = list.foldl(
     current.tallies,
     0,
@@ -116,8 +129,9 @@ fn validate_collect(
     signed_by(self, farmer.pkh),
     signed_by(self, terms.collector),
     wallet_in - wallet_out == advance,
-    advance == 0 || paid_at_least(self, farmer.address, advance),
-    wallet_in + advanced_so_far >= terms.max_units * terms.buyer_price_per_unit + min_wallet_lovelace,
+    ada_kept,
+    advance == 0 || paid_at_least(self, farmer.address, terms.currency, advance),
+    wallet_in + advanced_so_far >= terms.max_units * terms.buyer_price_per_unit + reserve,
   }
 }
 

@@ -15,7 +15,8 @@ use cardano/transaction.{
 }
 use contracts_library/smart_wallet/types.{WalletDatum} as wallet_types
 use farmgate/types.{
-  Farmer, OrderState, OrderTerms, Tally, initial_state, terms_hash,
+  Currency, Farmer, OrderState, OrderTerms, Tally, ada, initial_state,
+  terms_hash,
 }
 use order_rules
 
@@ -52,11 +53,28 @@ fn farmer(pkh: ByteArray) -> Farmer {
   Farmer { pkh, address: address.from_verification_key(pkh) }
 }
 
+/// A test dollar token: the order is priced in it instead of ADA.
+const usd_policy = #"0d011a40d011a40d011a40d011a40d011a40d011a40d011a40d011a4"
+
+const usd_name = "tUSD"
+
+fn usd_terms(advance_pct: Int) -> OrderTerms {
+  OrderTerms {
+    ..order_terms(advance_pct),
+    currency: Currency { policy: usd_policy, name: usd_name },
+  }
+}
+
+fn usd(amount: Int) -> assets.Assets {
+  assets.from_asset(usd_policy, usd_name, amount)
+}
+
 fn order_terms(advance_pct: Int) -> OrderTerms {
   OrderTerms {
     seed: OutputReference { transaction_id: #"5eed", output_index: 0 },
     product: "produce",
     unit: "kg",
+    currency: ada,
     buyer: buyer_pkh,
     buyer_address: address.from_verification_key(buyer_pkh),
     coop_address: address.from_verification_key(collector_pkh),
@@ -89,6 +107,45 @@ fn wallet_output(state: OrderState, lovelace: Int) -> Output {
       },
     ),
     reference_script: None,
+  }
+}
+
+/// A stablecoin order's wallet: 5 ADA plus `dollars` of the test token.
+fn usd_wallet_output(state: OrderState, dollars: Int) -> Output {
+  let base = wallet_output(state, 5_000_000)
+  Output { ..base, value: assets.merge(base.value, usd(dollars)) }
+}
+
+fn pay_usd(to: Address, dollars: Int) -> Output {
+  Output {
+    address: to,
+    value: assets.merge(assets.from_lovelace(1_200_000), usd(dollars)),
+    datum: transaction.NoDatum,
+    reference_script: None,
+  }
+}
+
+fn usd_collect_tx(
+  current: OrderState,
+  next: OrderState,
+  dollars_in: Int,
+  dollars_out: Int,
+  payments: List<Output>,
+) -> Transaction {
+  let tx = collect_tx(
+    current,
+    next,
+    0,
+    0,
+    payments,
+    [farmer_a, collector_pkh],
+    during_order(),
+  )
+  expect [input] = tx.inputs
+  Transaction {
+    ..tx,
+    inputs: [Input { ..input, output: usd_wallet_output(current, dollars_in) }],
+    outputs: list.concat(payments, [usd_wallet_output(next, dollars_out)]),
   }
 }
 
@@ -431,4 +488,77 @@ test publish_accepts_initial_state() {
 test publish_rejects_bad_initial_state() fail {
   let t = order_terms(60)
   publish(t, after_a(t, 100, advance_100))
+}
+
+// ------------------------------------------------------------ stablecoin
+
+// Prices are in the token's smallest unit. Fully funded: 1000 units at 10.
+const usd_funded = 10_000_000_000
+
+test collect_usd_pays_advance_in_tokens() {
+  let t = usd_terms(60)
+  withdraw(
+    t,
+    usd_collect_tx(
+      initial_state(t),
+      after_a(t, 100, advance_100),
+      usd_funded,
+      usd_funded - advance_100,
+      [pay_usd(address.from_verification_key(farmer_a), advance_100)],
+    ),
+  )
+}
+
+test fail_collect_usd_advance_paid_in_ada() fail {
+  let t = usd_terms(60)
+  withdraw(
+    t,
+    usd_collect_tx(
+      initial_state(t),
+      after_a(t, 100, advance_100),
+      usd_funded,
+      usd_funded - advance_100,
+      [pay(address.from_verification_key(farmer_a), advance_100)],
+    ),
+  )
+}
+
+test fail_collect_usd_underfunded() fail {
+  let t = usd_terms(60)
+  withdraw(
+    t,
+    usd_collect_tx(
+      initial_state(t),
+      after_a(t, 100, advance_100),
+      usd_funded - 1,
+      usd_funded - 1 - advance_100,
+      [pay_usd(address.from_verification_key(farmer_a), advance_100)],
+    ),
+  )
+}
+
+// The wallet's own ADA may not leak out alongside a token collection.
+test fail_collect_usd_takes_wallet_ada() fail {
+  let t = usd_terms(60)
+  let tx = usd_collect_tx(
+    initial_state(t),
+    after_a(t, 100, advance_100),
+    usd_funded,
+    usd_funded - advance_100,
+    [pay_usd(address.from_verification_key(farmer_a), advance_100)],
+  )
+  expect [payment, wallet] = tx.outputs
+  withdraw(
+    t,
+    Transaction {
+      ..tx,
+      outputs: [
+        payment,
+        Output {
+          ..wallet,
+          value: assets.merge(wallet.value, assets.from_lovelace(-1_000_000)),
+        },
+      ],
+    },
+  )
 }

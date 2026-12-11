@@ -27,7 +27,7 @@ use cardano/transaction.{InlineDatum, Transaction}
 use contracts_library/smart_wallet/checks
 use contracts_library/smart_wallet/types.{WalletDatum} as wallet_types
 use contracts_library/withdraw_zero
-use farmgate/order.{paid_at_least, signed_by}
+use farmgate/order.{amount_of, paid_at_least, signed_by}
 use farmgate/settlement.{Settlement, settle}
 use farmgate/types.{
   AdminAction, Open, OrderState, OrderTerms, Refund, Settle, initial_state,
@@ -105,7 +105,12 @@ fn validate_settle(
 ) -> Bool {
   let (wallet_policy, wallet_token) = wallet_token_moved(self, -1)
   let state = order_state(terms, self, wallet_policy)
-  let wallet_lovelace = wallet_input_lovelace(self, wallet_policy, wallet_token)
+  let wallet_amount = wallet_input_amount(
+    terms,
+    self,
+    wallet_policy,
+    wallet_token,
+  )
   let buyer = signed_by(self, terms.buyer)
   let arbiter = signed_by(self, terms.arbiter)
   let authorised = or {
@@ -116,16 +121,16 @@ fn validate_settle(
     terms,
     state,
     accepted_units,
-    wallet_lovelace,
+    wallet_amount,
   )
   and {
     accepted_units >= 0,
     accepted_units <= state.total_collected,
     authorised,
     farmers_paid(self, terms, farmer_payouts),
-    paid_at_least(self, terms.fee_address, fee),
-    paid_at_least(self, terms.coop_address, coop),
-    paid_at_least(self, terms.buyer_address, buyer_share),
+    paid_at_least(self, terms.fee_address, terms.currency, fee),
+    paid_at_least(self, terms.coop_address, terms.currency, coop),
+    paid_at_least(self, terms.buyer_address, terms.currency, buyer_share),
   }
 }
 
@@ -140,7 +145,7 @@ fn farmers_paid(
     True,
     fn(i, farmer, ok) {
       expect Some(amount) = list.at(payouts, i)
-      ok && paid_at_least(self, farmer.address, amount)
+      ok && paid_at_least(self, farmer.address, terms.currency, amount)
     },
   )
 }
@@ -153,7 +158,12 @@ fn farmers_paid(
 fn validate_refund(terms: OrderTerms, self: Transaction) -> Bool {
   let (wallet_policy, wallet_token) = wallet_token_moved(self, -1)
   let state = order_state(terms, self, wallet_policy)
-  let wallet_lovelace = wallet_input_lovelace(self, wallet_policy, wallet_token)
+  let wallet_amount = wallet_input_amount(
+    terms,
+    self,
+    wallet_policy,
+    wallet_token,
+  )
   let past_deadline = when self.validity_range.lower_bound.bound_type is {
     Finite(lower) -> lower > terms.deadline
     _ -> False
@@ -164,7 +174,7 @@ fn validate_refund(terms: OrderTerms, self: Transaction) -> Bool {
       past_deadline,
       signed_by(self, terms.buyer) && board_signed(terms, self),
     },
-    paid_at_least(self, terms.buyer_address, wallet_lovelace),
+    paid_at_least(self, terms.buyer_address, terms.currency, wallet_amount),
   }
 }
 
@@ -213,17 +223,20 @@ fn order_state(
   state
 }
 
-fn wallet_input_lovelace(
+/// How much of the order's currency the wallet being closed holds.
+fn wallet_input_amount(
+  terms: OrderTerms,
   self: Transaction,
   wallet_policy: PolicyId,
   wallet_token: AssetName,
 ) -> Int {
-  assets.lovelace_of(
+  amount_of(
     checks.sum_at_credential(
       list.map(self.inputs, fn(input) { input.output }),
       Script(wallet_policy),
       wallet_token,
     ),
+    terms.currency,
   )
 }
 
