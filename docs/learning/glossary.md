@@ -54,6 +54,18 @@ as the build goes.
 
 - **Tally**: one farmer's running scorecard on an order: units `collected`
   and lovelace `advanced` so far.
+- **Admin script (`order_admin`)**: the order wallet's admin. The library
+  normally lets a person be admin, and that person could empty the wallet.
+  Our admin is a script that can only open, settle or refund an order.
+- **Mint / burn**: creating (+1) or destroying (−1) a token. The order's NFT
+  is minted when the order opens and burned when it closes, so "is the token
+  being minted or burned?" tells the admin which kind of transaction it is.
+- **Settings UTxO**: a separate box (from ContractsLibrary) holding the co-op
+  board's member list and how many must sign (M-of-N).
+- **Arbiter**: an agreed third party who can settle a dispute, together with
+  either the buyer or the co-op board.
+- **Mutation testing**: switching off one rule in the code to check that a
+  test notices. If no test fails, that rule is unguarded.
 - **Collection**: one farmer delivering produce. The farmer and collector
   co-sign, and the advance (if any) is paid straight from the escrow.
 
