@@ -64,17 +64,16 @@ validator order_admin(terms: OrderTerms) {
 fn validate_open(terms: OrderTerms, self: Transaction) -> Bool {
   let (wallet_policy, wallet_token) = wallet_token_moved(self, 1)
   expect Finite(upper) = self.validity_range.upper_bound.bound_type
-  expect Some(wallet_output) =
-    list.find(
-      self.outputs,
-      fn(output) {
-        output.address.payment_credential == Script(wallet_policy) && assets.quantity_of(
-          output.value,
-          wallet_policy,
-          wallet_token,
-        ) == 1
-      },
-    )
+  expect Some(wallet_output) = list.find(
+    self.outputs,
+    fn(output) {
+      output.address.payment_credential == Script(wallet_policy) && assets.quantity_of(
+        output.value,
+        wallet_policy,
+        wallet_token,
+      ) == 1
+    },
+  )
   expect InlineDatum(raw) = wallet_output.datum
   expect datum: WalletDatum = raw
   let initial: Data = initial_state(terms)
@@ -110,11 +109,15 @@ fn validate_settle(
   let buyer = signed_by(self, terms.buyer)
   let arbiter = signed_by(self, terms.arbiter)
   let authorised = or {
-      buyer && board_signed(terms, self),
-      arbiter && ( buyer || board_signed(terms, self) ),
-    }
-  let Settlement { farmer_payouts, fee, coop, buyer: buyer_share } =
-    settle(terms, state, accepted_units, wallet_lovelace)
+    buyer && board_signed(terms, self),
+    arbiter && ( buyer || board_signed(terms, self) ),
+  }
+  let Settlement { farmer_payouts, fee, coop, buyer: buyer_share } = settle(
+    terms,
+    state,
+    accepted_units,
+    wallet_lovelace,
+  )
   and {
     accepted_units >= 0,
     accepted_units <= state.total_collected,
@@ -151,11 +154,10 @@ fn validate_refund(terms: OrderTerms, self: Transaction) -> Bool {
   let (wallet_policy, wallet_token) = wallet_token_moved(self, -1)
   let state = order_state(terms, self, wallet_policy)
   let wallet_lovelace = wallet_input_lovelace(self, wallet_policy, wallet_token)
-  let past_deadline =
-    when self.validity_range.lower_bound.bound_type is {
-      Finite(lower) -> lower > terms.deadline
-      _ -> False
-    }
+  let past_deadline = when self.validity_range.lower_bound.bound_type is {
+    Finite(lower) -> lower > terms.deadline
+    _ -> False
+  }
   and {
     state.total_collected == 0,
     or {
@@ -184,32 +186,30 @@ fn order_state(
   self: Transaction,
   wallet_policy: PolicyId,
 ) -> OrderState {
-  expect Some(wallet_input) =
-    list.find(
-      self.inputs,
-      fn(input) {
-        input.output.address.payment_credential == Script(wallet_policy)
-      },
-    )
+  expect Some(wallet_input) = list.find(
+    self.inputs,
+    fn(input) {
+      input.output.address.payment_credential == Script(wallet_policy)
+    },
+  )
   expect InlineDatum(raw) = wallet_input.output.datum
   expect datum: WalletDatum = raw
   let fingerprint = terms_hash(terms)
-  expect [state] =
-    list.filter_map(
-      datum.spenders,
-      fn(entry) {
-        let Pair(_, data) = entry
-        if data is OrderState {
-          if data.terms_hash == fingerprint {
-            Some(data)
-          } else {
-            None
-          }
+  expect [state] = list.filter_map(
+    datum.spenders,
+    fn(entry) {
+      let Pair(_, data) = entry
+      if data is OrderState {
+        if data.terms_hash == fingerprint {
+          Some(data)
         } else {
           None
         }
-      },
-    )
+      } else {
+        None
+      }
+    },
+  )
   state
 }
 
@@ -232,17 +232,16 @@ fn wallet_input_lovelace(
 /// paths that don't need the board (arbiter + buyer, deadline refund) work
 /// without it.
 fn board_signed(terms: OrderTerms, self: Transaction) -> Bool {
-  let settings_present =
-    list.any(
-      self.reference_inputs,
-      fn(input) {
-        assets.quantity_of(
-          input.output.value,
-          terms.settings_policy,
-          terms.settings_token_name,
-        ) == 1
-      },
-    )
+  let settings_present = list.any(
+    self.reference_inputs,
+    fn(input) {
+      assets.quantity_of(
+        input.output.value,
+        terms.settings_policy,
+        terms.settings_token_name,
+      ) == 1
+    },
+  )
   settings_present && checks.signed_m_of_n(
     self,
     terms.settings_policy,

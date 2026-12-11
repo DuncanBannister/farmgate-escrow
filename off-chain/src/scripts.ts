@@ -26,6 +26,7 @@ export const LANGUAGE_VERSION = "V3" as const;
 
 /** The parts of the CIP-57 blueprint (blueprint/plutus.json) used here. */
 export type Blueprint = {
+  [k: string]: unknown;
   preamble?: { plutusVersion?: string; [k: string]: unknown };
   validators: Array<{ title: string; compiledCode: string; hash?: string; [k: string]: unknown }>;
 };
