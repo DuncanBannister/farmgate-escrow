@@ -1,9 +1,7 @@
-// Library entry point. Re-exports the framework-agnostic core so the package
-// can be imported from a backend or a frontend:
-//
-//   import { GiftCardContract, getGiftCardValidators } from "farmgate-escrow-off-chain";
-//
-// Node-only helpers (reading the blueprint from disk, building a wallet from
-// environment variables) live behind the "farmgate-escrow-off-chain/node"
-// subpath so they never reach a browser bundle.
-export * from "./contract.js";
+// Library entry point: order encoding, the settlement formula and script
+// derivation, usable from a backend or a frontend. Node-only helpers (reading
+// .env, building a wallet from a mnemonic) live behind the "./node" subpath.
+export * from "./terms.js";
+export * from "./settlement.js";
+export * from "./scripts.js";
+export { bundledBlueprint } from "./blueprint.generated.js";

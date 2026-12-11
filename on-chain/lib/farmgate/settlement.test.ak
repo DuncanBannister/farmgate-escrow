@@ -160,3 +160,9 @@ test terms_invalid_advance_over_100() {
 test terms_invalid_no_farmers() {
   !terms_valid(terms(60, []))
 }
+
+// The order fingerprint of the 60% one-farmer fixture. The off-chain code
+// (off-chain/src/terms.test.ts) must compute exactly this value.
+test fixture_terms_hash() {
+  types.terms_hash(terms(60, [farmer(farmer_a)])) == #"d5ef00c5af146ded834fd54abe8e6afe2be9809e26e00b500f64e30cc30e4d73"
+}
