@@ -1,0 +1,42 @@
+import { existsSync, readFileSync } from "node:fs";
+
+import react from "@vitejs/plugin-react";
+import { parse } from "dotenv";
+import { defineConfig } from "vite";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
+import wasm from "vite-plugin-wasm";
+
+// The browser reaches the chain through this local server: requests to
+// /chain are forwarded to Demeter's Blockfrost-compatible API for the network
+// in ../.env, with the API key added here. The key never reaches the browser.
+//
+// The key is read from frontend/.env.local, or else off-chain/.env.local, so
+// one file can serve both. Both are git-ignored.
+function readEnv(path: string): Record<string, string> {
+  return existsSync(path) ? parse(readFileSync(path)) : {};
+}
+
+const shared = readEnv("../.env");
+const secrets = { ...readEnv("../off-chain/.env.local"), ...readEnv(".env.local") };
+const network = (process.env.CARDANO_NETWORK || shared.CARDANO_NETWORK || "preprod").trim();
+const apiKey = (process.env.DEMETER_API_KEY || secrets.DEMETER_API_KEY || "").trim();
+
+export default defineConfig({
+  plugins: [react(), wasm(), nodePolyfills({ include: ["buffer", "crypto", "stream", "util"] })],
+  define: {
+    __CARDANO_NETWORK__: JSON.stringify(network),
+    __CHAIN_READY__: JSON.stringify(apiKey !== ""),
+  },
+  server: {
+    proxy: apiKey
+      ? {
+          "/chain": {
+            target: `https://${apiKey}.cardano-${network}.blockfrost-m1.demeter.run`,
+            changeOrigin: true,
+            rewrite: (path) => path.replace(/^\/chain/, "/api/v0"),
+          },
+        }
+      : undefined,
+  },
+  build: { target: "es2022" },
+});

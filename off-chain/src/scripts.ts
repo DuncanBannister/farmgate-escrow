@@ -20,6 +20,9 @@ import {
 } from "@contracts-library/meshjs";
 
 import { bundledBlueprint } from "./blueprint.generated.js";
+
+/** The asset name of the co-op settings token (ContractsLibrary's). */
+export { SETTINGS_TOKEN_NAME };
 import { type OrderTerms, isAda, termsToData } from "./terms.js";
 
 export const LANGUAGE_VERSION = "V3" as const;

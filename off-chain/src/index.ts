@@ -4,4 +4,6 @@
 export * from "./terms.js";
 export * from "./settlement.js";
 export * from "./scripts.js";
+export * from "./order.js";
+export * from "./chain.js";
 export { bundledBlueprint } from "./blueprint.generated.js";
