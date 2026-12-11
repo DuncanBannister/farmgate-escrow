@@ -8,6 +8,7 @@ import {
   TxBuilder,
   type UTxO,
   deserializeAddress,
+  deserializeDatum,
   signedKeyHashes,
 } from "@meshsdk/core";
 import {
@@ -112,6 +113,89 @@ export async function loadOrder(openTx: string): Promise<LoadedOrder> {
   return { openTx, terms, scripts, refs: scriptRefsOf(refUtxos), settingsUtxo, live };
 }
 
+export interface OrderRef {
+  openTx: string;
+  terms: OrderTerms;
+}
+
+/**
+ * Every Farmgate order on the network, newest first: each Open transaction
+ * carries its terms under one metadata label, so the chain itself is the
+ * index. Lets any browser find a person's orders from their wallet alone.
+ */
+export async function allOrders(pages = 3): Promise<OrderRef[]> {
+  const out: OrderRef[] = [];
+  for (let page = 1; page <= pages; page++) {
+    let rows: Array<{ tx_hash: string; json_metadata: unknown }>;
+    try {
+      rows = (await provider.get(`metadata/txs/labels/${TERMS_METADATA_LABEL}?order=desc&page=${page}`)) as typeof rows;
+    } catch (e) {
+      // No order yet under the label is a 404; anything else on the first
+      // page means the chain could not be read, which callers should say.
+      if (page === 1 && !isNotFound(e)) throw e;
+      break;
+    }
+    for (const r of rows) {
+      try {
+        out.push({ openTx: r.tx_hash, terms: termsFromMetadata(r.json_metadata) });
+      } catch {
+        // not ours, or malformed: skip
+      }
+    }
+    if (rows.length < 100) break;
+  }
+  return out;
+}
+
+/** Whether a provider error is a plain "not found". */
+export function isNotFound(e: unknown): boolean {
+  const text = e instanceof Error ? e.message : String(e);
+  return /"status":\s*404/.test(text);
+}
+
+/** Whether a transaction has reached the chain. */
+export async function txOnChain(hash: string): Promise<boolean> {
+  try {
+    await provider.get(`txs/${hash}`);
+    return true;
+  } catch (e) {
+    if (isNotFound(e)) return false;
+    throw e;
+  }
+}
+
+/** Whether an order is still open (its wallet UTxO exists). */
+export async function isOpen(terms: OrderTerms): Promise<boolean> {
+  return (await readOrder(provider, orderScripts(terms, NETWORK_ID), terms.currency)) !== undefined;
+}
+
+/** Whether every input a transaction spends still exists: false once it is out of date. */
+export async function inputsUnspent(inputs: Array<{ txHash: string; outputIndex: number }>): Promise<boolean> {
+  for (const i of inputs) {
+    const utxos = await provider.fetchUTxOs(i.txHash, i.outputIndex).catch(() => []);
+    if (utxos.length === 0) return false;
+    const spent = (await provider.get(`txs/${i.txHash}/utxos`).catch(() => null)) as {
+      outputs?: Array<{ output_index: number; consumed_by_tx?: string | null }>;
+    } | null;
+    const out = spent?.outputs?.find((o) => o.output_index === i.outputIndex);
+    if (out?.consumed_by_tx) return false;
+  }
+  return true;
+}
+
+/** The transaction that opened an order: the one that minted its token. */
+export async function findOpenTx(scripts: OrderScripts): Promise<string | undefined> {
+  try {
+    const history = (await provider.get(`assets/${scripts.walletHash}${scripts.walletTokenName}/history`)) as Array<{
+      tx_hash: string;
+      action: string;
+    }>;
+    return history.find((h) => h.action === "minted")?.tx_hash;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The co-op's settings UTxO: the one holding its settings token. */
 export async function findSettings(policy: string, tokenName: string): Promise<UTxO | undefined> {
   const unit = policy + tokenName;
@@ -119,4 +203,24 @@ export async function findSettings(policy: string, tokenName: string): Promise<U
   if (holders.length === 0) return undefined;
   const utxos = await provider.fetchAddressUTxOs(holders[0]!.address, unit);
   return utxos[0];
+}
+
+/** The co-op board as its settings record it: members' key hashes and threshold. */
+export async function readBoard(
+  policy: string,
+  tokenName: string,
+): Promise<{ members: string[]; threshold: number } | undefined> {
+  const utxo = await findSettings(policy, tokenName);
+  if (!utxo?.output.plutusData) return undefined;
+  try {
+    type C = { fields: Array<C & { list?: Array<{ bytes: string }>; int?: number }> };
+    const datum = deserializeDatum<C>(utxo.output.plutusData);
+    const current = datum.fields[0]!;
+    return {
+      members: current.fields[0]!.list!.map((b) => b.bytes),
+      threshold: Number(current.fields[1]!.int),
+    };
+  } catch {
+    return undefined;
+  }
 }

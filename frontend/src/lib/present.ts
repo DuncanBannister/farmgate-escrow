@@ -62,6 +62,18 @@ export function orderSummary(t: OrderTerms): string {
   );
 }
 
+/** A farmer's name if the co-op gave one, else "Farmer 2". */
+export const farmerLabel = (names: string[] | undefined, i: number) => names?.[i]?.trim() || `Farmer ${i + 1}`;
+
+/** "Ana", "Ana and Ben", "Ana, Ben and Chi". */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** Date and time in UTC, as people read it: "13 Dec 2026, 18:00 UTC". */
+export const formatWhen = (ms: number) => formatDeadline(ms);
+
 export interface PreviewRow {
   party: string;
   address: string;
@@ -74,10 +86,15 @@ export function settlementPreviewRows(
   state: OrderState,
   accepted: bigint,
   walletAmount: bigint,
+  farmerNames: string[] = [],
 ): PreviewRow[] {
   const s = settle(t, state, accepted, walletAmount);
   return [
-    ...t.farmers.map((f, i) => ({ party: `Farmer ${i + 1}`, address: f.address, amount: s.farmerPayouts[i]! })),
+    ...t.farmers.map((f, i) => ({
+      party: farmerLabel(farmerNames, i),
+      address: f.address,
+      amount: s.farmerPayouts[i]!,
+    })),
     { party: "Platform fee", address: t.feeAddress, amount: s.fee },
     { party: "Co-op", address: t.coopAddress, amount: s.coop },
     { party: "Buyer refund", address: t.buyerAddress, amount: s.buyer },

@@ -23,14 +23,33 @@ import { type Connected, type LoadedOrder, NETWORK_ID, buildTx, provider, signWi
 /** A built transaction waiting for signatures. */
 export interface Pending {
   title: string;
+  /** What signing it approves, in plain words, one point per line. */
+  summary: string[];
   tx: string;
   /** Whose signatures it needs: key hash → who that is. */
   required: Array<{ keyHash: string; label: string }>;
+  /** The order it belongs to, once that exists. */
+  orderTx?: string;
+  /** Set on an Open transaction: the order's title, to remember it by. */
+  opens?: string;
+  /** Farmers' names for the order, carried along so every signer sees them. */
+  farmerNames?: string[];
+  /** When it was prepared, and the time after which the chain refuses it. */
+  createdAt: number;
+  expiresAt: number;
+  /** The order's UTxO it spends: once that is spent, this one is out of date. */
+  spends?: { txHash: string; outputIndex: number };
 }
 
 export type Log = (line: string) => void;
 
-const tenMinutes = () => Date.now() + 10 * 60_000;
+/**
+ * How long an approval that several people sign stays valid: long enough to
+ * pass round a board, short enough that a stale one is not left lying about.
+ */
+export const APPROVAL_WINDOW_MS = 12 * 3_600_000;
+const approvalDeadline = (orderDeadline?: number) =>
+  Math.min(Date.now() + APPROVAL_WINDOW_MS, orderDeadline !== undefined ? orderDeadline - 60_000 : Infinity);
 
 /** Sign with the connected wallet and submit: for steps only it must sign. */
 async function signAndSubmit(me: Connected, tx: string, log: Log): Promise<string> {
@@ -73,6 +92,7 @@ export async function prepareOpen(
   seed: UTxO,
   settingsUtxo: UTxO,
   boardSigners: Array<{ keyHash: string; label: string }>,
+  summary: string[],
   log: Log,
 ): Promise<Pending> {
   const scripts = orderScripts(terms, NETWORK_ID);
@@ -90,14 +110,19 @@ export async function prepareOpen(
     seedUtxo: seed,
     settingsUtxo,
     boardSigners: boardSigners.map((b) => b.keyHash),
-    validUntil: tenMinutes(),
+    validUntil: approvalDeadline(terms.deadline),
     refs,
     networkId: NETWORK_ID,
   });
   return {
     title: "Open the order",
+    summary,
+    createdAt: Date.now(),
+    expiresAt: approvalDeadline(terms.deadline),
+    spends: seed.input,
     tx: await buildTx(me, parts),
     required: dedupe([{ keyHash: terms.buyer, label: "Buyer" }, ...boardSigners]),
+    opens: `${terms.product}, ${terms.maxUnits} × ${terms.unit}`,
   };
 }
 
@@ -117,7 +142,7 @@ export async function fund(me: Connected, o: LoadedOrder, amount: bigint, log: L
 
 const need = (o: LoadedOrder) => {
   if (!o.live) throw new Error("This order is closed.");
-  if (!o.settingsUtxo) throw new Error("The co-op's settings could not be found.");
+  if (!o.settingsUtxo) throw new Error("The co-op's board could not be found on Cardano. Try again in a minute.");
   return { live: o.live, settingsUtxo: o.settingsUtxo };
 };
 
@@ -127,6 +152,8 @@ export async function prepareCollect(
   farmerIx: number,
   units: bigint,
   boardSigners: Array<{ keyHash: string; label: string }>,
+  farmerName: string,
+  advanceLine: string,
 ): Promise<Pending> {
   const { live, settingsUtxo } = need(o);
   if (me.address !== o.terms.coopAddress) {
@@ -141,15 +168,23 @@ export async function prepareCollect(
     units,
     boardSigners: boardSigners.map((b) => b.keyHash),
     validFrom: Date.now() - 60_000,
-    validUntil: tenMinutes(),
+    validUntil: approvalDeadline(o.terms.deadline),
     refs: o.refs,
     networkId: NETWORK_ID,
   });
   return {
-    title: `Record ${units} ${o.terms.unit} from farmer ${farmerIx + 1}`,
+    title: `Farm-gate receipt: ${units} × ${o.terms.unit}`,
+    createdAt: Date.now(),
+    expiresAt: approvalDeadline(o.terms.deadline),
+    spends: o.live!.utxo.input,
+    summary: [
+      `${farmerName} delivered ${units} × ${o.terms.unit} of ${o.terms.product}.`,
+      advanceLine,
+    ],
+    orderTx: o.openTx,
     tx: await buildTx(me, parts),
     required: dedupe([
-      { keyHash: o.terms.farmers[farmerIx]!.pkh, label: `Farmer ${farmerIx + 1}` },
+      { keyHash: o.terms.farmers[farmerIx]!.pkh, label: farmerName },
       { keyHash: o.terms.collector, label: "Collector" },
       ...boardSigners,
     ]),
@@ -161,6 +196,7 @@ export async function prepareSettle(
   o: LoadedOrder,
   accepted: bigint,
   signers: Array<{ keyHash: string; label: string }>,
+  summary: string[],
 ): Promise<Pending> {
   const { live, settingsUtxo } = need(o);
   const parts = settleParts({
@@ -173,7 +209,16 @@ export async function prepareSettle(
     refs: o.refs,
     networkId: NETWORK_ID,
   });
-  return { title: `Settle on ${accepted} accepted`, tx: await buildTx(me, parts), required: dedupe(signers) };
+  return {
+    title: "Settle the order",
+    createdAt: Date.now(),
+    expiresAt: approvalDeadline(),
+    spends: o.live!.utxo.input,
+    summary,
+    orderTx: o.openTx,
+    tx: await buildTx(me, parts),
+    required: dedupe(signers),
+  };
 }
 
 export async function prepareRefund(
@@ -192,7 +237,16 @@ export async function prepareRefund(
     refs: o.refs,
     networkId: NETWORK_ID,
   });
-  return { title: "Refund the buyer", tx: await buildTx(me, parts), required: dedupe(signers) };
+  return {
+    title: "Cancel the order and refund the buyer",
+    createdAt: Date.now(),
+    expiresAt: approvalDeadline(),
+    spends: o.live!.utxo.input,
+    summary: [`Everything held for this order goes back to the buyer.`],
+    orderTx: o.openTx,
+    tx: await buildTx(me, parts),
+    required: dedupe(signers),
+  };
 }
 
 /** One entry per key, joining the roles a key holds ("Buyer, Board 1"). */

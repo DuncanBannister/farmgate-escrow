@@ -1,0 +1,282 @@
+/* Landing page. Everything is scoped under .landing. The hero receipt is the
+   one decorated object; the rest is type, rules and plain tables. */
+.landing {
+  --lp-gap: clamp(3rem, 6vw, 4.5rem);
+  color: var(--ink);
+}
+.landing h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.4rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  max-width: 24ch;
+}
+.landing h3 { font-size: var(--step-1); }
+.landing p { max-width: 66ch; }
+.landing section { padding-block: var(--lp-gap); }
+.landing section + section { border-top: 1px solid var(--rule); }
+.landing .lp-intro { font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); margin-top: 1rem; max-width: 58ch; }
+.landing .lp-source { font-size: var(--step--1); color: var(--ink-2); white-space: nowrap; }
+.landing .lp-source:hover { color: var(--canopy); }
+.landing .lp-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+
+/* Full-width bands without horizontal overflow */
+.landing .lp-band {
+  box-shadow: 0 0 0 100vmax var(--lp-band-bg);
+  clip-path: inset(0 -100vmax);
+  background: var(--lp-band-bg);
+}
+.landing section.lp-band,
+.landing .lp-band + section { border-top: 0; }
+
+/* Hero */
+.landing .lp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+  padding-top: clamp(1rem, 3vw, 2.5rem);
+}
+.landing .lp-hero h1 {
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+  max-width: 15ch;
+}
+.landing .lp-hero h1 span { display: block; text-wrap: balance; }
+.landing .lp-lede { font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); margin-top: 1.5rem; max-width: 50ch; }
+.landing .lp-crops { color: var(--ink); font-weight: 600; margin: 0; }
+
+/* The farm-gate receipt */
+.landing .lp-ticket-wrap { margin: 0; justify-self: center; width: min(100%, 390px); }
+.landing .lp-ticket-wrap figcaption { margin-top: 1.1rem; text-align: center; }
+.landing .lp-ticket {
+  position: relative;
+  background: #fffef9;
+  border: 1px solid #e4dcc4;
+  padding: 1.8rem 1.75rem 1.5rem;
+  transform: rotate(1.5deg);
+  box-shadow: 0 1px 0 #e4dcc4, 0 24px 40px -28px rgba(16, 42, 36, 0.45);
+}
+.landing .lp-ticket::before,
+.landing .lp-ticket::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: radial-gradient(circle at 7px 0, var(--paper) 6px, transparent 6.5px) repeat-x;
+  background-size: 14px 10px;
+}
+.landing .lp-ticket::before { top: -1px; }
+.landing .lp-ticket::after { bottom: -1px; transform: rotate(180deg); }
+.landing .lp-ticket p { margin: 0; }
+.landing .lp-ticket-head { font-size: var(--step--1); color: var(--ink-3); }
+.landing .lp-ticket-who { font-family: var(--head); font-weight: 650; font-size: var(--step-2); margin-top: 0.2rem !important; }
+.landing .lp-ticket-qty {
+  font-family: var(--head);
+  font-weight: 750;
+  font-size: 5rem;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 1rem !important;
+}
+.landing .lp-ticket-unit { color: var(--ink-2); }
+.landing .lp-ticket-lines { margin: 1.4rem 0 0; padding-top: 0.6rem; border-top: 1.5px dashed #d9cfb1; }
+.landing .lp-ticket-lines div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; font-size: var(--step--1); }
+.landing .lp-ticket-lines dt { color: var(--ink-2); }
+.landing .lp-ticket-lines dd { margin: 0; font-weight: 600; text-align: right; }
+.landing .lp-ticket-lines .lp-paid { font-size: var(--step-0); padding-block: 0.6rem; }
+.landing .lp-ticket-lines .lp-paid dt { color: var(--ink); font-weight: 600; }
+.landing .lp-ticket-lines .lp-paid dd { background: var(--maize); padding: 0 0.4rem; border-radius: 3px; }
+.landing .lp-stamp {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.4rem;
+  border: 3px solid var(--canopy);
+  color: var(--canopy);
+  font-family: var(--head);
+  font-weight: 750;
+  font-size: 1.15rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  transform: rotate(-9deg);
+  animation: lp-stamp 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 450ms both;
+}
+@keyframes lp-stamp {
+  from { opacity: 0; transform: rotate(-9deg) scale(1.9); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+
+/* The problem */
+.landing .lp-problem { --lp-band-bg: #e3eae3; }
+.landing .lp-wait { margin: 2.75rem 0 0; max-width: 820px; }
+.landing .lp-wait figcaption { font-family: var(--head); font-weight: 650; font-size: var(--step-1); margin-bottom: 1rem; }
+.landing .lp-bar-row { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; align-items: center; margin-bottom: 0.7rem; }
+.landing .lp-bar-label { color: var(--ink-2); }
+.landing .lp-bar { display: flex; align-items: center; height: 2.6rem; border-radius: 4px; min-width: max-content; padding: 0 0.85rem; font-weight: 700; }
+.landing .lp-bar-coop { background: var(--ink); color: #fff; }
+.landing .lp-bar-middle { background: #c3cec6; color: var(--ink); }
+.landing .lp-wait-note { margin: 0.4rem 0 0 15rem; }
+.landing .lp-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin-top: 3rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid #c3cec6;
+}
+.landing .lp-facts p { margin: 0; }
+.landing .lp-facts strong { display: block; font-family: var(--head); font-size: var(--step-2); font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 0.4rem; }
+.landing .lp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; margin-top: 3.25rem; }
+.landing .lp-two h3 { margin-bottom: 0.6rem; }
+
+/* How an order works: a real sequence, so it is numbered */
+.landing .lp-steps {
+  list-style: none;
+  counter-reset: lp-step;
+  margin: 2.75rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 1.75rem;
+}
+.landing .lp-steps li { counter-increment: lp-step; position: relative; padding-top: 3.4rem; }
+.landing .lp-steps li::before {
+  content: counter(lp-step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2.5px solid var(--canopy);
+  color: var(--canopy);
+  font-family: var(--head);
+  font-weight: 750;
+  z-index: 1;
+}
+.landing .lp-steps li::after { content: ""; position: absolute; top: 1.05rem; left: 0; right: -1.75rem; height: 2.5px; background: var(--canopy); }
+.landing .lp-steps li:last-child::after { right: 0; display: none; }
+.landing .lp-steps li.lp-step-money::before { background: var(--maize); border-color: var(--maize); color: var(--ink); }
+.landing .lp-steps h3 { margin-bottom: 0.5rem; }
+.landing .lp-steps p { color: var(--ink-2); margin: 0; }
+
+/* The advance setting */
+.landing .lp-advance { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+.landing .lp-advance-copy h2 { margin-bottom: 1.25rem; }
+.landing .lp-dial { background: var(--ink); color: #fff; border-radius: 12px; padding: 1.75rem; }
+.landing .lp-dial-q { font-family: var(--head); font-weight: 650; font-size: var(--step-1); margin: 0 0 1rem; }
+.landing .lp-dial-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.landing .lp-dial-options button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  background: transparent;
+  color: #fff;
+  border-color: #4d6a61;
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+}
+.landing .lp-dial-options button:hover { background: rgba(255, 255, 255, 0.07); }
+.landing .lp-dial-options button strong { font-family: var(--head); font-size: var(--step-2); line-height: 1; }
+.landing .lp-dial-options button span { font-weight: 400; font-size: var(--step--1); color: #b9c9c2; }
+.landing .lp-dial-options button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.landing .lp-dial-options button[aria-pressed="true"] span { color: var(--ink-2); }
+.landing .lp-split { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 1.6rem 0 1.1rem; background: #2d4a42; }
+.landing .lp-split span { display: block; transition: width 300ms ease; }
+.landing .lp-split-gate { background: var(--maize); }
+.landing .lp-split-later { background: #6f9f8a; }
+.landing .lp-dial-figures { margin: 0; }
+.landing .lp-dial-figures div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid #2d4a42; }
+.landing .lp-dial-figures dt { color: #cfdcd6; }
+.landing .lp-dial-figures dd { margin: 0; font-weight: 700; font-size: var(--step-1); }
+.landing .lp-dial-figures .lp-gate dd { color: var(--maize); }
+.landing .lp-dial-note { margin: 1.1rem 0 0; color: #cfdcd6; min-height: 4.5em; }
+
+/* Safeguards */
+.landing .lp-table { width: 100%; max-width: 900px; border-collapse: collapse; margin-top: 2.25rem; }
+.landing .lp-table th,
+.landing .lp-table td { text-align: left; vertical-align: top; padding: 0.95rem 1.5rem 0.95rem 0; border-bottom: 1px solid var(--rule); }
+.landing .lp-table thead th { font-size: var(--step--1); color: var(--ink-3); font-weight: 600; border-bottom: 2px solid var(--ink); padding-block: 0.5rem; }
+.landing .lp-table tbody th { font-family: var(--head); font-weight: 650; width: 36%; }
+.landing .lp-table td { color: var(--ink-2); }
+.landing .lp-limit { margin-top: 2rem; padding: 1rem 0 1rem 1.1rem; border-left: 4px solid var(--maize); max-width: 64ch; }
+
+/* Ethos */
+.landing .lp-ethos { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: clamp(2rem, 5vw, 4rem); }
+.landing .lp-ethos-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 2.5rem; }
+.landing .lp-ethos-body h3 { margin-bottom: 0.5rem; }
+.landing .lp-ethos-body p { color: var(--ink-2); margin: 0; }
+
+/* Three ways in */
+.landing .lp-door-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2.25rem; }
+.landing .lp-door {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 1.4rem 0 0;
+  border-top: 4px solid var(--ink);
+}
+.landing .lp-door p { color: var(--ink-2); margin: 0; flex: 1; }
+.landing .lp-door-go { color: var(--canopy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; margin-top: 0.5rem; }
+.landing .lp-door:hover { border-top-color: var(--canopy); }
+.landing .lp-door:hover .lp-door-go { color: var(--canopy-deep); }
+
+/* Business */
+.landing .lp-business { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 5vw, 4rem); }
+.landing .lp-business h2 { font-size: var(--step-2); margin-bottom: 0.9rem; }
+.landing .lp-business p { color: var(--ink-2); }
+
+/* Closing */
+.landing .lp-close { --lp-band-bg: var(--canopy-deep); color: #fff; }
+.landing .lp-close h2 { color: #fff; max-width: 20ch; font-size: clamp(2rem, 4.5vw, 3.2rem); }
+.landing .lp-close p { color: #cfe2d8; font-size: var(--step-1); margin-top: 1rem; }
+.landing .lp-close .lp-close-go { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.landing .lp-close .lp-close-go:hover { background: #fff; }
+.landing .lp-close .lp-close-alt { background: transparent; border-color: #cfe2d8; color: #fff; }
+.landing .lp-close .lp-close-alt:hover { background: rgba(255, 255, 255, 0.08); }
+
+.landing :focus-visible { outline: 3px solid var(--maize); outline-offset: 3px; }
+.landing .lp-problem :focus-visible,
+.landing .lp-guard :focus-visible { outline-color: var(--canopy); }
+
+@media (max-width: 960px) {
+  .landing .lp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1.75rem; }
+  .landing .lp-steps li::after { display: none; }
+  .landing .lp-ethos { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .landing .lp-hero,
+  .landing .lp-advance,
+  .landing .lp-two,
+  .landing .lp-business,
+  .landing .lp-door-list,
+  .landing .lp-facts { grid-template-columns: 1fr; }
+  .landing .lp-ticket-wrap { justify-self: start; }
+  .landing .lp-bar-row { grid-template-columns: 1fr; gap: 0.35rem; margin-bottom: 1rem; }
+  .landing .lp-wait-note { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .landing .lp-steps,
+  .landing .lp-ethos-body { grid-template-columns: 1fr; }
+  .landing .lp-dial { padding: 1.25rem; }
+  .landing .lp-dial-options button { padding: 0.6rem; }
+  .landing .lp-table thead { display: none; }
+  .landing .lp-table tr { display: block; padding: 0.9rem 0; border-bottom: 1px solid var(--rule); }
+  .landing .lp-table th,
+  .landing .lp-table td { display: block; width: auto; padding: 0; border: 0; }
+  .landing .lp-table tbody th { margin-bottom: 0.25rem; width: auto; }
+  .landing .lp-ticket-qty { font-size: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .lp-stamp { animation: none; }
+  .landing .lp-split span { transition: none; }
+}
