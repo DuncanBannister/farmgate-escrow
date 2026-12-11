@@ -14,6 +14,12 @@ node_modules/
 # connection seam and is committed.
 off-chain/.env
 
+# Yaci DevKit run output (written to wherever yaci-devkit is started)
+.yaci-devnet.log
+yaci-cli.history
+/logs/
+/devnet/logs/
+
 # IDE
 .idea/
 .vscode/
