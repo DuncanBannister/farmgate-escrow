@@ -20,3 +20,17 @@ frontend: _install
 
 clean:
     @rm -rf node_modules dist
+
+# Build and deploy the site to Cloudflare Workers (worker/, wrangler.jsonc).
+# Needs `npx wrangler login` once, and the DEMETER_API_KEY and
+# DEMETER_ENDPOINT secrets set with `npx wrangler secret put`.
+deploy: _install
+    @npx tsc --noEmit
+    @CHAIN_PROXY=1 npx vite build
+    @npx wrangler deploy
+
+# Run the deployed setup locally (Worker plus built assets) on port 8787,
+# reading the Demeter key from a git-ignored .dev.vars.
+preview: _install
+    @CHAIN_PROXY=1 npx vite build
+    @npx wrangler dev --port 8787

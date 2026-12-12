@@ -23,12 +23,15 @@ const secrets = { ...readEnv("../.env.local"), ...readEnv(".env.local") };
 const network = (process.env.CARDANO_NETWORK || shared.CARDANO_NETWORK || "preprod").trim();
 const apiKey = (process.env.DEMETER_API_KEY || secrets.DEMETER_API_KEY || "").trim();
 const endpoint = (process.env.DEMETER_ENDPOINT || secrets.DEMETER_ENDPOINT || "").trim().replace(/\/+$/, "");
+// A deployed build sets CHAIN_PROXY=1: there the /chain route is served by the
+// Worker in worker/, which holds the key, so none is needed at build time.
+const chainProxy = process.env.CHAIN_PROXY === "1";
 
 export default defineConfig({
   plugins: [react(), wasm(), nodePolyfills({ include: ["buffer", "crypto", "stream", "util"] })],
   define: {
     __CARDANO_NETWORK__: JSON.stringify(network),
-    __CHAIN_READY__: JSON.stringify(apiKey !== ""),
+    __CHAIN_READY__: JSON.stringify(apiKey !== "" || chainProxy),
   },
   server: {
     proxy: apiKey
