@@ -104,7 +104,7 @@ function fromText(text: string): string {
     try {
       const j = JSON.parse(text) as { status?: number; data?: unknown; code?: string; message?: string };
       if (j.status === 401 || j.status === 403) {
-        return "Cardano refused the app's access key. Check the Demeter API key in frontend/.env.local.";
+        return "Cardano refused the app's access key. Check the Demeter API key in .env.local at the project root.";
       }
       if (j.status === 404) return "Cardano has no record of that yet. If it was just sent, wait a minute and try again.";
       if (j.status && j.status >= 500) return "The Cardano service is having trouble. Wait a minute and try again.";

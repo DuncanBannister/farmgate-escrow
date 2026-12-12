@@ -49,8 +49,9 @@ export type EnvResult =
 
 /**
  * Load configuration from the environment. Reads the given dotenv files (the
- * shared `../.env` for CARDANO_NETWORK + the infrastructure connection details,
- * and the gitignored `.env.local` for secrets) without overriding anything
+ * git-ignored root `../.env.local` for secrets, the shared `../.env` for
+ * CARDANO_NETWORK + the infrastructure connection details, and this folder's
+ * own `.env.local` if present) without overriding anything
  * already set in `process.env`.
  *
  * Connecting to a local devnet (INDEXER_URL set): requires MNEMONIC.
@@ -59,7 +60,7 @@ export type EnvResult =
  * default preview).
  */
 export function loadEnv(
-  envFiles = ["../.env", ".env.local", ".env"],
+  envFiles = ["../.env.local", "../.env", ".env.local", ".env"],
 ): EnvResult {
   for (const path of envFiles) {
     if (existsSync(path)) loadDotenv({ path, override: false });

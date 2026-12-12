@@ -12,14 +12,14 @@ import wasm from "vite-plugin-wasm";
 // DEMETER_ENDPOINT, when set, is the endpoint Demeter's console shows; without
 // it, the endpoint is derived from the key and the network.
 //
-// The key is read from frontend/.env.local, or else off-chain/.env.local, so
-// one file can serve both. Both are git-ignored.
+// The key is read from the git-ignored .env.local at the project root (or a
+// frontend/.env.local, if present), beside the shared ../.env.
 function readEnv(path: string): Record<string, string> {
   return existsSync(path) ? parse(readFileSync(path)) : {};
 }
 
 const shared = readEnv("../.env");
-const secrets = { ...readEnv("../off-chain/.env.local"), ...readEnv(".env.local") };
+const secrets = { ...readEnv("../.env.local"), ...readEnv(".env.local") };
 const network = (process.env.CARDANO_NETWORK || shared.CARDANO_NETWORK || "preprod").trim();
 const apiKey = (process.env.DEMETER_API_KEY || secrets.DEMETER_API_KEY || "").trim();
 const endpoint = (process.env.DEMETER_ENDPOINT || secrets.DEMETER_ENDPOINT || "").trim().replace(/\/+$/, "");
