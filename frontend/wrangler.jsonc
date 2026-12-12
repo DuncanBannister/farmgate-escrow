@@ -1,0 +1,20 @@
+// Cloudflare Workers deployment of the web app. Deploy with
+// `just -f frontend/Justfile deploy`. The Demeter key and endpoint are Worker
+// secrets (`npx wrangler secret put DEMETER_API_KEY`, and DEMETER_ENDPOINT);
+// for `wrangler dev` they are read from a git-ignored .dev.vars.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "farmgate",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/chain", "/chain/*"]
+  },
+  "vars": {
+    "CARDANO_NETWORK": "preprod"
+  },
+  "observability": { "enabled": true }
+}

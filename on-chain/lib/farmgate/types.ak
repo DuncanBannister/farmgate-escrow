@@ -22,13 +22,25 @@ pub type Farmer {
   address: Address,
 }
 
-/// The immutable terms of one order. Prices are in lovelace per unit;
+/// The immutable terms of one order. Prices are in the order's currency's
+/// smallest unit (lovelace for ADA) per unit of produce;
 /// `deadline` is POSIX time in milliseconds. `product` and `unit` are labels
 /// for people (e.g. "green coffee", "60 kg bag") and are never interpreted.
+/// The currency an order is priced and paid in: ADA (empty policy and name)
+/// or a token such as a stablecoin.
+pub type Currency {
+  policy: PolicyId,
+  name: AssetName,
+}
+
+/// ADA as an order currency.
+pub const ada = Currency { policy: #"", name: #"" }
+
 pub type OrderTerms {
   seed: OutputReference,
   product: ByteArray,
   unit: ByteArray,
+  currency: Currency,
   buyer: VerificationKeyHash,
   buyer_address: Address,
   coop_address: Address,

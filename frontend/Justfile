@@ -1,0 +1,36 @@
+# Frontend component (Vite + React): the Farmgate Escrow web app.
+# Part of farmgate-escrow. It imports the off-chain package's build, so the
+# root `just build` and `just frontend` build that first.
+
+# The off-chain package is installed as a copy (see .npmrc), so it is
+# refreshed on every run to pick up off-chain changes.
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+    @npm install --no-save --no-fund --no-audit --loglevel=error ../off-chain
+
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+# Serve the app at http://localhost:5173 against the network in ../.env.
+frontend: _install
+    @npm run --silent dev
+
+clean:
+    @rm -rf node_modules dist
+
+# Build and deploy the site to Cloudflare Workers (worker/, wrangler.jsonc).
+# Needs `npx wrangler login` once, and the DEMETER_API_KEY and
+# DEMETER_ENDPOINT secrets set with `npx wrangler secret put`.
+deploy: _install
+    @npx tsc --noEmit
+    @CHAIN_PROXY=1 npx vite build
+    @npx wrangler deploy
+
+# Run the deployed setup locally (Worker plus built assets) on port 8787,
+# reading the Demeter key from a git-ignored .dev.vars.
+preview: _install
+    @CHAIN_PROXY=1 npx vite build
+    @npx wrangler dev --port 8787

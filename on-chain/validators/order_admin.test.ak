@@ -16,8 +16,8 @@ use contracts_library/settings/types.{SettingsDatum} as settings_types
 use contracts_library/smart_wallet/types.{WalletConfig,
   WalletDatum} as wallet_types
 use farmgate/types.{
-  AdminAction, Farmer, Open, OrderState, OrderTerms, Refund, Settle, Tally,
-  initial_state, terms_hash,
+  AdminAction, Currency, Farmer, Open, OrderState, OrderTerms, Refund, Settle,
+  Tally, ada, initial_state, terms_hash,
 }
 use order_admin
 
@@ -77,6 +77,7 @@ fn order_terms() -> OrderTerms {
     seed: OutputReference { transaction_id: #"5eed", output_index: 0 },
     product: "produce",
     unit: "kg",
+    currency: ada,
     buyer: buyer_pkh,
     buyer_address: addr(buyer_pkh),
     coop_address: addr(coop_pkh),
@@ -573,5 +574,128 @@ test fail_admin_without_mint_or_burn() fail {
       ),
       mint: assets.zero,
     },
+  )
+}
+
+// ------------------------------------------------------------ stablecoin
+
+const usd_policy = #"0d011a40d011a40d011a40d011a40d011a40d011a40d011a40d011a4"
+
+const usd_name = "tUSD"
+
+fn usd_terms() -> OrderTerms {
+  OrderTerms {
+    ..order_terms(),
+    currency: Currency { policy: usd_policy, name: usd_name },
+  }
+}
+
+fn usd_state() -> OrderState {
+  OrderState { ..delivered_state(), terms_hash: terms_hash(usd_terms()) }
+}
+
+fn usd_admin(action: AdminAction, tx: Transaction) -> Bool {
+  order_admin.order_admin.withdraw(usd_terms(), action, Script(admin_hash), tx)
+}
+
+fn pay_usd(to: Address, dollars: Int) -> Output {
+  Output {
+    address: to,
+    value: assets.merge(
+      assets.from_lovelace(1_200_000),
+      assets.from_asset(usd_policy, usd_name, dollars),
+    ),
+    datum: transaction.NoDatum,
+    reference_script: None,
+  }
+}
+
+/// The delivered order's wallet holding `dollars` of the token and 5 ADA.
+fn usd_close_tx(
+  state: OrderState,
+  dollars: Int,
+  payments: List<Output>,
+  signers: List<ByteArray>,
+) -> Transaction {
+  let tx = close_tx(state, 5_000_000, payments, signers, before_deadline())
+  expect [input] = tx.inputs
+  Transaction {
+    ..tx,
+    inputs: [
+      Input {
+        ..input,
+        output: Output {
+          ..input.output,
+          value: assets.merge(
+            input.output.value,
+            assets.from_asset(usd_policy, usd_name, dollars),
+          ),
+        },
+      },
+    ],
+  }
+}
+
+// Same order as `settle_agreement_pays_all`, priced in the token: the
+// wallet holds 5_200 dollars after advances.
+const usd_after_advances = 5_200_000_000
+
+test settle_usd_pays_tokens() {
+  usd_admin(
+    Settle { accepted_units: 1000 },
+    usd_close_tx(
+      usd_state(),
+      usd_after_advances,
+      [
+        pay_usd(addr(farmer_a), 1_920_000_000),
+        pay_usd(addr(farmer_b), 1_280_000_000),
+        pay_usd(addr(fee_pkh), 100_000_000),
+        pay_usd(addr(coop_pkh), 1_900_000_000),
+      ],
+      [buyer_pkh, board_1, board_2],
+    ),
+  )
+}
+
+test fail_settle_usd_farmer_paid_in_ada() fail {
+  usd_admin(
+    Settle { accepted_units: 1000 },
+    usd_close_tx(
+      usd_state(),
+      usd_after_advances,
+      [
+        pay(addr(farmer_a), 1_920_000_000),
+        pay_usd(addr(farmer_b), 1_280_000_000),
+        pay_usd(addr(fee_pkh), 100_000_000),
+        pay_usd(addr(coop_pkh), 1_900_000_000),
+      ],
+      [buyer_pkh, board_1, board_2],
+    ),
+  )
+}
+
+test refund_usd_returns_tokens() {
+  let fresh = initial_state(usd_terms())
+  usd_admin(
+    Refund,
+    usd_close_tx(
+      fresh,
+      10_000_000_000,
+      [pay_usd(addr(buyer_pkh), 10_000_000_000)],
+      [buyer_pkh, board_1, board_2],
+    ),
+  )
+}
+
+test fail_refund_usd_short() fail {
+  let fresh = initial_state(usd_terms())
+  usd_admin(
+    Refund,
+    usd_close_tx(
+      fresh,
+      10_000_000_000,
+      [pay_usd(addr(buyer_pkh), 9_999_999_999)],
+      [buyer_pkh, board_1, board_2],
+    ),
   )
 }

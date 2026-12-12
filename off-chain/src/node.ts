@@ -9,8 +9,6 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { GiftCardContract } from "./contract.js";
-
 // Node-only helpers: reading configuration from the environment and wiring up a
 // provider + wallet. Importing this in a browser bundle would pull in `node:fs`
 // (via dotenv); frontends import the package root ("." → ./contract), which
@@ -38,7 +36,7 @@ export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost"; url: string };
 
-export type GiftCardEnv = {
+export type FarmgateEnv = {
   network: Network;
   networkId: 0 | 1;
   provider: ProviderConfig;
@@ -46,13 +44,14 @@ export type GiftCardEnv = {
 };
 
 export type EnvResult =
-  | { ok: true; env: GiftCardEnv }
+  | { ok: true; env: FarmgateEnv }
   | { ok: false; missing: string[] };
 
 /**
  * Load configuration from the environment. Reads the given dotenv files (the
- * shared `../.env` for CARDANO_NETWORK + the infrastructure connection details,
- * and the gitignored `.env.local` for secrets) without overriding anything
+ * git-ignored root `../.env.local` for secrets, the shared `../.env` for
+ * CARDANO_NETWORK + the infrastructure connection details, and this folder's
+ * own `.env.local` if present) without overriding anything
  * already set in `process.env`.
  *
  * Connecting to a local devnet (INDEXER_URL set): requires MNEMONIC.
@@ -61,7 +60,7 @@ export type EnvResult =
  * default preview).
  */
 export function loadEnv(
-  envFiles = ["../.env", ".env.local", ".env"],
+  envFiles = ["../.env.local", "../.env", ".env.local", ".env"],
 ): EnvResult {
   for (const path of envFiles) {
     if (existsSync(path)) loadDotenv({ path, override: false });
@@ -124,7 +123,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
  * the latest block's time and slot.
  */
 export async function resolveNetwork(
-  env: GiftCardEnv,
+  env: FarmgateEnv,
   provider: ChainProvider,
 ): Promise<NetworkInput> {
   if (env.provider.kind !== "yaci") return env.network;
@@ -156,41 +155,27 @@ export async function resolveNetwork(
 }
 
 /**
- * Wire up a provider (Yaci devnet or Demeter, per the environment), a
- * mnemonic-backed MeshWallet, and a GiftCardContract. The contract uses the
- * blueprint bundled at build time. The wallet is initialized and ready to use.
- * Backend convenience; a frontend passes its CIP-30 wallet API and constructs
- * GiftCardContract directly.
+ * A provider (Yaci devnet or Demeter, per the environment) and an initialized
+ * mnemonic-backed wallet sharing it. Backend convenience; a frontend uses its
+ * CIP-30 wallet instead.
  */
-export async function createGiftCardContractFromEnv(options: {
-  env: GiftCardEnv;
-}): Promise<{
-  contract: GiftCardContract;
-  wallet: MeshWallet;
-  provider: ChainProvider;
-}> {
-  const { env } = options;
-  // The wallet and the contract share this one provider object on purpose:
-  // MeshWallet reads its UTxOs through the provider's shared cache (kept for
-  // 10 s), and each transaction's submit() clears that cache, so the next
-  // build sees the UTxOs the last one spent as gone.
+export async function createWalletFromEnv(
+  env: FarmgateEnv,
+  mnemonic: string[] = env.mnemonic,
+): Promise<{ wallet: MeshWallet; provider: ChainProvider }> {
+  // One provider object on purpose: MeshWallet reads UTxOs through its shared
+  // cache, which each submit() clears.
   const provider = createProvider(env.provider);
   const wallet = new MeshWallet({
     networkId: env.networkId,
     fetcher: provider,
     submitter: provider,
-    key: { type: "mnemonic", words: env.mnemonic },
+    key: { type: "mnemonic", words: mnemonic },
   });
   await wallet.init();
-
-  const contract = new GiftCardContract({
-    provider,
-    network: await resolveNetwork(env, provider),
-    wallet,
-  });
-
-  return { contract, wallet, provider };
+  return { wallet, provider };
 }
+
 /**
  * On a local Yaci devnet, fund an address from the built-in faucet so a fresh
  * wallet has something to spend. No-op on Demeter (use a pre-funded wallet

@@ -8,11 +8,17 @@ dist/
 # Dependencies
 node_modules/
 
-# Environment
+# Environment: settings and secrets (Demeter key, test seed phrases) live in
+# .env at the project root and are never committed. .env.example shows what
+# goes in it.
+/.env
 .env.local
 # The off-chain secrets file (MNEMONIC). The root .env is the shared
 # connection seam and is committed.
 off-chain/.env
+# Cloudflare Workers: local secrets for `wrangler dev`, and its state.
+.dev.vars
+.wrangler/
 
 # Yaci DevKit run output (written to wherever yaci-devkit is started)
 .yaci-devnet.log

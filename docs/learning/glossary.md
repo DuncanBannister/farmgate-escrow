@@ -75,3 +75,16 @@ as the build goes.
   arbiter) agree how many units were accepted.
 - **Shortfall**: when advances already paid are worth more than the accepted
   produce. The buyer carries it in this version (design §9b, option (a)).
+
+## Stablecoin and order currency
+
+A **stablecoin** is a Cardano token designed to keep a steady value, usually
+one US dollar. To the chain it is just another native token, named by a
+**policy id** (the script that controls minting it) and an **asset name**.
+
+Each Farmgate order names its **currency**: ADA, or one such token. The
+contracts count every amount in that currency, so a farmer advanced 480 tUSD
+at collection is still owed dollars, not a number of ADA whose value may have
+moved by settlement. Every output that carries a token must also hold a
+little ADA (the **minimum UTxO**, about 1.2 ADA), so token payouts carry that
+small amount of ADA too.

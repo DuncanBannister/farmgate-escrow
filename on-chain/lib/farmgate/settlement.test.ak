@@ -9,7 +9,7 @@ use aiken/collection/list
 use cardano/address
 use cardano/transaction.{OutputReference}
 use farmgate/settlement.{Settlement, advance_for, settle}
-use farmgate/types.{Farmer, OrderState, OrderTerms, Tally, terms_valid}
+use farmgate/types.{Farmer, OrderState, OrderTerms, Tally, ada, terms_valid}
 
 const buyer_pkh = #"b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
 
@@ -34,6 +34,7 @@ fn terms_with(
     seed: OutputReference { transaction_id: #"5eed", output_index: 0 },
     product: "produce",
     unit: "kg",
+    currency: ada,
     buyer: buyer_pkh,
     buyer_address: address.from_verification_key(buyer_pkh),
     coop_address: address.from_verification_key(coop_pkh),
@@ -159,4 +160,10 @@ test terms_invalid_advance_over_100() {
 
 test terms_invalid_no_farmers() {
   !terms_valid(terms(60, []))
+}
+
+// The order fingerprint of the 60% one-farmer fixture. The off-chain code
+// (off-chain/src/terms.test.ts) must compute exactly this value.
+test fixture_terms_hash() {
+  types.terms_hash(terms(60, [farmer(farmer_a)])) == #"4f273ed94f50f3e9425b0a3cd5c428c9b6024d3a15dc5171e53541e87679f525"
 }

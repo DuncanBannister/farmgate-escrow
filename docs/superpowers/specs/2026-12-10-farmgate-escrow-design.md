@@ -86,7 +86,7 @@ show this as a feature.)*
 **Non-goals (for now)**
 - **Option B, the investor liquidity pool.** See §8. It is the later-stage
   investment and growth story, pitched as the roadmap, not built.
-- Stablecoin settlement: MVP uses ADA (see §6, builder's call).
+- Stablecoin settlement: built. Each order names its currency (see §6).
 - Partial deliveries over several shipments per order. MVP: one delivery and
   one acceptance per order.
 - Identity checks for farmers beyond board approval, mobile/SMS interfaces and
@@ -269,8 +269,17 @@ Decided with Duncan:
   library's `Spend` unmodified.
 - Default platform fee 1%, taken only on accepted value.
 - The buyer deposits for `max_units`; the unused part is refunded at acceptance.
-- Payments in **ADA** for the hackathon; a stablecoin (e.g. USDM) is a
-  roadmap item. The asset allow-list makes the switch a configuration change.
+- **Each order names its currency**: ADA, or one token such as a stablecoin
+  (policy id and asset name, stored in the order terms). Advances, the
+  fully-funded check, settlement and refunds are all counted in it; the
+  settlement formula is unchanged. The library's deposit allow-list admits
+  only that token (an ADA order admits no token at all), and a token-priced
+  wallet may not lose its own ADA during a collection. Payouts in a token
+  carry the minimum ADA each output needs, paid by whoever submits the
+  transaction. Decided with Duncan on 11 Dec, because farmers should not
+  carry ADA price risk between collection and settlement. The preprod demo
+  uses a clearly labelled test dollar token (tUSD); a real order would name
+  a live stablecoin.
 - Board members are the M-of-N floor. Buyer and farmer consent comes from
   `order_rules` requiring their signatures on specific steps, not from the
   floor.
