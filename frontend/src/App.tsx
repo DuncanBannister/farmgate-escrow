@@ -174,7 +174,7 @@ function Setup() {
         <p className="lede">The app reaches Cardano through a Demeter API key, kept in a file only your computer reads.</p>
         <ol className="points">
           <li>
-            Copy <code>.env.local.example</code> to <code>.env.local</code> at the project root.
+            Copy <code>.env.example</code> to <code>.env</code> at the project root.
           </li>
           <li>
             Paste your Demeter API key for {NETWORK} after <code>DEMETER_API_KEY=</code>.
