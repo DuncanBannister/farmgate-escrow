@@ -9,6 +9,8 @@ import wasm from "vite-plugin-wasm";
 // The browser reaches the chain through this local server: requests to
 // /chain are forwarded to Demeter's Blockfrost-compatible API for the network
 // in ../.env, with the API key added here. The key never reaches the browser.
+// DEMETER_ENDPOINT, when set, is the endpoint Demeter's console shows; without
+// it, the endpoint is derived from the key and the network.
 //
 // The key is read from frontend/.env.local, or else off-chain/.env.local, so
 // one file can serve both. Both are git-ignored.
@@ -20,6 +22,7 @@ const shared = readEnv("../.env");
 const secrets = { ...readEnv("../off-chain/.env.local"), ...readEnv(".env.local") };
 const network = (process.env.CARDANO_NETWORK || shared.CARDANO_NETWORK || "preprod").trim();
 const apiKey = (process.env.DEMETER_API_KEY || secrets.DEMETER_API_KEY || "").trim();
+const endpoint = (process.env.DEMETER_ENDPOINT || secrets.DEMETER_ENDPOINT || "").trim().replace(/\/+$/, "");
 
 export default defineConfig({
   plugins: [react(), wasm(), nodePolyfills({ include: ["buffer", "crypto", "stream", "util"] })],
@@ -31,8 +34,9 @@ export default defineConfig({
     proxy: apiKey
       ? {
           "/chain": {
-            target: `https://${apiKey}.cardano-${network}.blockfrost-m1.demeter.run`,
+            target: endpoint || `https://${apiKey}.cardano-${network}.blockfrost-m1.demeter.run`,
             changeOrigin: true,
+            headers: { "dmtr-api-key": apiKey },
             rewrite: (path) => path.replace(/^\/chain/, "/api/v0"),
           },
         }
