@@ -1,5 +1,6 @@
 // Where an approval stands, how long it has left, and errors in plain words.
 // Pure functions: no chain or wallet calls.
+import { short } from "./input";
 import { joinNames } from "./present";
 
 export interface Signer {
@@ -128,4 +129,13 @@ function fromText(text: string): string {
     return "Your wallet does not hold enough to pay for this, including the network fee. Add funds and try again.";
   }
   return text;
+}
+
+/**
+ * Why the connected account can't sign: Lace has moved to another account
+ * since the app connected. Undefined when it hasn't, or the wallet won't say.
+ */
+export function accountProblem(connected: string, current: string): string | undefined {
+  if (!current || current === connected) return undefined;
+  return `Lace is now on another account (${short(current)}). Click Change account at the top to use it, or switch Lace back to ${short(connected)}.`;
 }

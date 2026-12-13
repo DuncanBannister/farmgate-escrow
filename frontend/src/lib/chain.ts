@@ -1,6 +1,7 @@
 // The app's connection to Cardano: a provider through the local server's
 // /chain route (Demeter, key added server-side), the connected CIP-30 wallet,
 // and the order-level reads and builds the screens use.
+import { accountProblem } from "./status";
 import {
   BlockfrostProvider,
   BrowserWallet,
@@ -66,8 +67,19 @@ export async function buildTx(me: Connected, parts: PartsInput, exclude: UTxO[] 
   return tx;
 }
 
-/** Add the connected wallet's signature to a (possibly partly signed) transaction. */
-export const signWith = (me: Connected, tx: string) => me.wallet.signTx(tx, true);
+/** The address of the account the wallet is on right now, or "" if it won't say. */
+export const currentAddress = (me: Connected) => me.wallet.getChangeAddress().catch(() => "");
+
+/**
+ * Add the connected wallet's signature to a (possibly partly signed)
+ * transaction. Refuses if Lace has moved to another account since the app
+ * connected, so a signature never comes from the wrong person.
+ */
+export async function signWith(me: Connected, tx: string): Promise<string> {
+  const problem = accountProblem(me.address, await currentAddress(me));
+  if (problem) throw new Error(problem);
+  return me.wallet.signTx(tx, true);
+}
 
 export const signersOf = (tx: string) => signedKeyHashes(tx);
 

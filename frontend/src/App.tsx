@@ -54,6 +54,42 @@ export function App() {
     }
   }, []);
 
+  // Lace decides which account a site sees. "Change account" asks again,
+  // picking up the account that's active in Lace now; coming back to the page
+  // does the same, so switching accounts in Lace is enough.
+  const [notice, setNotice] = useState("");
+  const changeAccount = async (quiet = false) => {
+    if (!me) return;
+    try {
+      const c = await connect(me.name);
+      if (c.address === me.address) {
+        if (!quiet) {
+          setNotice(
+            "Lace is still on the same account. Choose another account in Lace, then click Change account again. If it doesn't change, reload the page.",
+          );
+        }
+        return;
+      }
+      setMe(c);
+      setError("");
+      setNotice(`Now using ${short(c.address)}.`);
+    } catch (e) {
+      if (!quiet) setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  useEffect(() => {
+    if (!me) return;
+    const check = () => {
+      if (document.visibilityState === "visible") void changeAccount(true);
+    };
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  });
+
   if (!CHAIN_READY) return <Setup />;
 
   const [first, second, third] = route;
@@ -102,11 +138,15 @@ export function App() {
                 <span title={me.address}>
                   {me.name}, <span className="hash">{short(me.address)}</span>
                 </span>
+                <button className="link" style={{ color: "#dfe8e3" }} onClick={() => void changeAccount()}>
+                  Change account
+                </button>
                 <button
                   className="link"
                   style={{ color: "#dfe8e3" }}
                   onClick={() => {
                     setMe(null);
+                    setNotice("");
                     rememberWallet(null);
                   }}
                 >
@@ -121,7 +161,15 @@ export function App() {
       </header>
       <main className="page">
         <Problem text={error} />
-        {body}
+        {notice && (
+          <p className="note" role="status">
+            {notice}{" "}
+            <button className="link" onClick={() => setNotice("")}>
+              Dismiss
+            </button>
+          </p>
+        )}
+        <div key={me?.address ?? "none"}>{body}</div>
         <footer className="foot fine">
           Running on Cardano {NETWORK}. Escrow built on IOG's ContractsLibrary smart wallet and settings.
         </footer>
