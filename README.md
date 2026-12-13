@@ -10,6 +10,21 @@ It works for any produce a co-op collects: coffee, cocoa, grain, milk, honey or 
 
 ---
 
+## A real order on preprod
+
+On 13 December 2026 a co-op called Mel de Moz ran a complete order for up to 100 kg of honey through Farmgate on preprod. Five separate wallets took part: the buyer, two board members (Steve and Abdul, 2 of 2) and two farmers. The buyer paid 10 ADA a kilo, farmers got 8 ADA a kilo, and the advance was 50%.
+
+| Step | What happened | Transaction |
+|---|---|---|
+| Board set up | Steve and Abdul, both needed to approve | [8a9b5c32…](https://preprod.cardanoscan.io/transaction/8a9b5c32de144e7dabb5851bae340284415103f1fa2bed641fb1b6da30787d57) |
+| Order rules published | The buyer puts the order's scripts on chain | [1905d104…](https://preprod.cardanoscan.io/transaction/1905d104b122a435091095073880a6282a5e3fd3ff1b238b8495ab5215ff19a8) |
+| Order opened | Signed by the buyer, Steve and Abdul | [b820358f…](https://preprod.cardanoscan.io/transaction/b820358fd16c8606a271deb2401b007b1d9c99311a6e0cf2f858559a8442a86d) |
+| Deposit | The buyer locks 1,000 ADA in the order | [f502d7ac…](https://preprod.cardanoscan.io/transaction/f502d7aca7c8259a1182605f2bc431da041413f82ad884282d982c788444645f) |
+| Farm-gate receipt | Duncan delivers 20 kg and is paid 80 ADA on the spot | [47008e29…](https://preprod.cardanoscan.io/transaction/47008e29df345740e9dca7e9cf832e5f72e0911b01c11663838272766067aa03) |
+| Settlement | 20 kg accepted: Duncan 80 ADA, co-op 38 ADA, Farmgate 2 ADA, buyer 805 ADA back | [fbe63389…](https://preprod.cardanoscan.io/transaction/fbe63389ada04ddc6f160f6a535828fc45876d5649534e88a374a1e4a00fced3) |
+
+That order's smart wallet lived at [`addr_test1wpdc2lhr6hd5nwezdu…`](https://preprod.cardanoscan.io/address/addr_test1wpdc2lhr6hd5nwezdunmqt00yl7pvuvvl6mkm34n4vu6wvssqezp0) while it was open. The order token was burned at settlement, so the order is closed for good.
+
 ## The problem
 
 A co-op buys produce from its farmers and sells it on to a buyer. Farmers want to be paid when they hand the produce over. The buyer pays the co-op weeks later. In between, the co-op needs cash it often doesn't have, so farmers either wait or sell to middlemen who pay faster but less. In one study of Nicaraguan coffee, fair trade co-ops paid growers in full after about 41 days, while local middlemen paid within about 9.
