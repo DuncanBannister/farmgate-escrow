@@ -26,12 +26,16 @@ const endpoint = (process.env.DEMETER_ENDPOINT || secrets.DEMETER_ENDPOINT || ""
 // A deployed build sets CHAIN_PROXY=1: there the /chain route is served by the
 // Worker in worker/, which holds the key, so none is needed at build time.
 const chainProxy = process.env.CHAIN_PROXY === "1";
+// Farmgate's own address for the 1% platform fee. Public, so it is built into
+// the app; every order pays its fee here.
+const feeAddress = (process.env.FEE_ADDRESS || shared.FEE_ADDRESS || "").trim();
 
 export default defineConfig({
   plugins: [react(), wasm(), nodePolyfills({ include: ["buffer", "crypto", "stream", "util"] })],
   define: {
     __CARDANO_NETWORK__: JSON.stringify(network),
     __CHAIN_READY__: JSON.stringify(apiKey !== "" || chainProxy),
+    __FEE_ADDRESS__: JSON.stringify(feeAddress),
   },
   server: {
     proxy: apiKey

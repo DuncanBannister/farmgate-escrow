@@ -7,9 +7,10 @@ import { ApprovalList } from "../components/ApprovalList";
 import { Problem, TxLink, Working } from "../components/Bits";
 import { CopyLink } from "../components/CopyLink";
 import { OrderRows, cap } from "../components/OrderRows";
-import { type Connected, readBoard } from "../lib/chain";
-import { type DraftForm, FEE_BPS, currencyOf, opensProposal, proposalFrom, termsFrom } from "../lib/draft";
+import { type Connected, NETWORK, readBoard } from "../lib/chain";
+import { type DraftForm, FEE_BPS, PLATFORM_FEE_ADDRESS, currencyOf, opensProposal, proposalFrom, termsFrom } from "../lib/draft";
 import { launchCoop } from "../lib/flows";
+import { TEST_DOLLAR } from "../lib/testDollars";
 import { keyFrom, short, toBaseUnits } from "../lib/input";
 import { type Proposal, decode, encode, linkTo } from "../lib/links";
 import { useMyOrders } from "../lib/orders";
@@ -407,7 +408,6 @@ export function DraftOrder({ me }: { me: Connected }) {
     collector: me.address,
     arbiter: me.address,
     coopAddress: me.address,
-    feeAddress: me.address,
   });
   const [custom, setCustom] = useState(false);
   const [error, setError] = useState("");
@@ -497,7 +497,7 @@ export function DraftOrder({ me }: { me: Connected }) {
   }
 
   const approvers = coop.board.slice(0, coop.threshold).map((b) => b.label);
-  const allMine = [f.collector, f.arbiter, f.coopAddress, f.feeAddress].every((a) => a.trim() === me.address);
+  const allMine = [f.collector, f.arbiter, f.coopAddress].every((a) => a.trim() === me.address);
 
   return (
     <div className="draft">
@@ -543,6 +543,18 @@ export function DraftOrder({ me }: { me: Connected }) {
                 Token policy id
                 <input value={f.tokenPolicy} onChange={set("tokenPolicy")} placeholder="56 characters, 0–9 and a–f" />
               </label>
+              {NETWORK !== "mainnet" && (
+                <p className="fine">
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => setF({ ...f, tokenName: "tUSD", tokenPolicy: TEST_DOLLAR.policy })}
+                  >
+                    Use Farmgate test dollars (tUSD)
+                  </button>{" "}
+                  The buyer can get some on their Buyer page.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -648,11 +660,15 @@ export function DraftOrder({ me }: { me: Connected }) {
             <input value={f.arbiter} onChange={set("arbiter")} />
             <span className="help">Decides the accepted amount if the buyer and co-op disagree.</span>
           </label>
-          <label>
-            Platform fee address
-            <input value={f.feeAddress} onChange={set("feeAddress")} />
-            <span className="help">Receives the 1% fee at settlement.</span>
-          </label>
+          <div className="locked">
+            <span>Farmgate fee</span>
+            <strong>1% of the accepted value, paid at settlement</strong>
+            <span className="help">
+              {PLATFORM_FEE_ADDRESS
+                ? "Paid to Farmgate automatically. Nothing is charged if the order is cancelled."
+                : "Farmgate's fee address isn't set. Add FEE_ADDRESS to .env at the project root."}
+            </span>
+          </div>
         </div>
         <p className="quiet">
           Your board approves this order: {approvers.join(", ")} sign{approvers.length === 1 ? "s" : ""} for the co-op.

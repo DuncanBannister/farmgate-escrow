@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { approvalState, plainError, priceProblem, stateLine, timeLeft } from "./status";
+import { accountProblem, approvalState, plainError, priceProblem, stateLine, timeLeft } from "./status";
 import { farmerLabel, joinNames } from "./present";
 
 const me = "aa".repeat(28);
@@ -75,5 +75,20 @@ describe("names", () => {
     expect(farmerLabel(undefined, 0)).toBe("Farmer 1");
     expect(joinNames(["Ana", "Ben", "Chi"])).toBe("Ana, Ben and Chi");
     expect(joinNames(["Ana"])).toBe("Ana");
+  });
+});
+
+describe("accountProblem", () => {
+  const a = "addr_test1qaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa111111";
+  const b = "addr_test1qbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb222222";
+  it("is quiet while Lace is on the connected account", () => {
+    expect(accountProblem(a, a)).toBeUndefined();
+  });
+  it("says to change account when Lace has moved to another one", () => {
+    expect(accountProblem(a, b)).toMatch(/Lace is now on another account \(addr_test1…222222\)/);
+    expect(accountProblem(a, b)).toMatch(/Change account/);
+  });
+  it("can't tell when the wallet won't say", () => {
+    expect(accountProblem(a, "")).toBeUndefined();
   });
 });

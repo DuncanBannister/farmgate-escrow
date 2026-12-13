@@ -38,7 +38,8 @@ const buyer_pkh = #"b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
 const collector_pkh =
   #"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
 
-const fee_pkh = #"fefefefefefefefefefefefefefefefefefefefefefefefefefefefe"
+// Farmgate's own key: every order pays its 1% fee here.
+const fee_pkh = types.platform_fee_pkh
 
 const farmer_a = #"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
 
