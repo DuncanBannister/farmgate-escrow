@@ -38,7 +38,7 @@ test-frontend:
     @just -f frontend/Justfile test
 
 # Serve the web app at http://localhost:5173 on the network in .env
-# (preprod). It needs no API key: it reads the chain through Koios.
+# (preprod). It reads the chain through Demeter, with the key from .env.
 frontend: build-on-chain build-off-chain
     @just -f frontend/Justfile frontend
 
