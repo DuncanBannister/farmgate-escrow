@@ -68,7 +68,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .link { border: 0; background: none; padding: 0.2rem 0; color: var(--canopy); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
 .link:hover:not(:disabled) { background: none; color: var(--canopy-deep); }
 label { display: block; font-weight: 600; font-size: var(--step--1); color: var(--ink-2); margin-bottom: 1.1rem; }
-label .help { display: block; font-weight: 400; color: var(--ink-3); margin-top: 0.15rem; }
+label .help, .locked .help { display: block; font-weight: 400; color: var(--ink-3); margin-top: 0.15rem; }
 input, select, textarea { display: block; width: 100%; margin-top: 0.35rem; padding: 0.65rem 0.75rem; border: 1.5px solid var(--rule); border-radius: var(--radius); font: inherit; font-size: var(--step-0); color: var(--ink); background: var(--surface); font-weight: 400; }
 input:focus, select:focus, textarea:focus { border-color: var(--canopy); outline: none; box-shadow: 0 0 0 3px var(--canopy-wash); }
 textarea { resize: vertical; }
@@ -306,3 +306,8 @@ details.more[open] > summary { margin-bottom: 0.9rem; }
   .page-head p { font-size: var(--step-0); }
 }
 .receipt .who-r { padding-right: 4.75rem; }
+
+/* A term Farmgate sets, shown where an input would be. */
+.locked { display: flex; flex-direction: column; gap: 0.2rem; margin-bottom: 1.1rem; font-size: var(--step--1); }
+.locked > span:first-child { font-weight: 600; color: var(--ink-2); }
+.locked strong { font-weight: 600; color: var(--ink); padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }

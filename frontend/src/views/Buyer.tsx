@@ -8,7 +8,7 @@ import { Problem, Working } from "../components/Bits";
 import { Escrow } from "../components/Escrow";
 import { OrderRows, cap } from "../components/OrderRows";
 import { type Connected, findSettings, provider } from "../lib/chain";
-import { opensProposal, termsFrom } from "../lib/draft";
+import { feeProblem, opensProposal, termsFrom } from "../lib/draft";
 import { prepareOpen } from "../lib/flows";
 import { approveRoute, startApproval } from "../lib/handoff";
 import { type Proposal, decode } from "../lib/links";
@@ -142,6 +142,7 @@ export function ReviewProposal({ me, code }: { me: Connected; code: string }) {
   const opened = orders?.find((o) => opensProposal(o.terms, p));
   const late = Date.now() > p.deadline - 3_600_000;
   const farmerNames = p.farmers.map((f) => f.name);
+  const badFee = feeProblem(p);
 
   const preFinance = async () => {
     setBusy(true);
@@ -229,11 +230,17 @@ export function ReviewProposal({ me, code }: { me: Connected; code: string }) {
               <strong>Arbiter</strong>
               <span className="fine">Decides the accepted amount if you and the co-op disagree</span>
             </li>
+            <li>
+              <strong>Farmgate</strong>
+              <span className="fine">Platform fee: 1% of the accepted value, paid at settlement</span>
+            </li>
           </ul>
         </section>
 
         <section className="section">
-          {late ? (
+          {badFee ? (
+            <p className="warn">{badFee}</p>
+          ) : late ? (
             <p className="warn">
               This proposal's deadline is too close or has passed. Ask {p.coopName} for a new one.
             </p>

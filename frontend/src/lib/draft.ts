@@ -10,6 +10,14 @@ import type { SavedCoop } from "./store";
 
 export const FEE_BPS = 100;
 
+/**
+ * Where Farmgate's 1% fee is paid: the platform's own address, set as
+ * FEE_ADDRESS in .env at the project root and built into the app. Co-ops
+ * can't change it, and buyers check it before they sign.
+ */
+export const PLATFORM_FEE_ADDRESS: string =
+  typeof __FEE_ADDRESS__ === "string" ? __FEE_ADDRESS__ : "";
+
 export interface DraftForm {
   product: string;
   unit: string;
@@ -26,7 +34,6 @@ export interface DraftForm {
   collector: string;
   arbiter: string;
   coopAddress: string;
-  feeAddress: string;
 }
 
 const fail = (text: string): never => {
@@ -66,7 +73,13 @@ export function currencyOf(f: Pick<DraftForm, "currency" | "tokenPolicy" | "toke
 }
 
 /** The proposal a co-op sends to a buyer. Throws an Error that says what to fix. */
-export function proposalFrom(f: DraftForm, coop: SavedCoop, now = Date.now()): Proposal {
+export function proposalFrom(
+  f: DraftForm,
+  coop: SavedCoop,
+  now = Date.now(),
+  platformFee = PLATFORM_FEE_ADDRESS,
+): Proposal {
+  if (!platformFee.trim()) fail("Farmgate's fee address isn't set. Add FEE_ADDRESS to .env at the project root.");
   if (!f.product.trim()) fail("Say what produce this order is for.");
   if (!f.unit.trim()) fail("Say what one unit is, such as a 60 kg bag.");
   const currency = currencyOf(f);
@@ -105,11 +118,24 @@ export function proposalFrom(f: DraftForm, coop: SavedCoop, now = Date.now()): P
     collector: { name: "Collector", keyHash: key(f.collector, "collector") },
     arbiter: { name: "Arbiter", keyHash: key(f.arbiter, "arbiter") },
     coopAddress: address(f.coopAddress, "co-op"),
-    feeAddress: address(f.feeAddress, "platform fee"),
+    feeAddress: address(platformFee, "Farmgate fee"),
     settingsPolicy: coop.settingsPolicy,
     settingsTokenName: coop.settingsTokenName,
     approvers,
   };
+}
+
+/**
+ * Why a buyer shouldn't sign this proposal's fee terms, or undefined when
+ * the 1% fee goes to Farmgate as it should.
+ */
+export function feeProblem(p: Proposal, platformFee = PLATFORM_FEE_ADDRESS): string | undefined {
+  if (!platformFee.trim()) return "Farmgate's fee address isn't set. Add FEE_ADDRESS to .env at the project root.";
+  if (p.feeAddress !== platformFee.trim()) {
+    return "This proposal's platform fee would not go to Farmgate. Ask the co-op to send a new link from Farmgate.";
+  }
+  if (p.feeBps !== FEE_BPS) return "This proposal's platform fee isn't Farmgate's 1%. Ask the co-op to send a new link.";
+  return undefined;
 }
 
 /** The order terms a buyer opens from a proposal. */
