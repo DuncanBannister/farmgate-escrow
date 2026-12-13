@@ -19,6 +19,7 @@ import {
 } from "farmgate-escrow-off-chain";
 
 import { type Connected, type LoadedOrder, NETWORK, NETWORK_ID, buildTx, provider, signWith, submitAndWait } from "./chain";
+import { untilFound } from "./retry";
 import { testDollarParts } from "./testDollars";
 
 /** A built transaction waiting for signatures. */
@@ -53,6 +54,22 @@ const approvalDeadline = (orderDeadline?: number) =>
   Math.min(Date.now() + APPROVAL_WINDOW_MS, orderDeadline !== undefined ? orderDeadline - 60_000 : Infinity);
 
 /** Sign with the connected wallet and submit: for steps only it must sign. */
+/**
+ * The outputs of a transaction that just landed, once every server behind the
+ * chain API has seen it, and once the wallet's change from it is visible, so
+ * the next transaction is built from up-to-date coins.
+ */
+async function readBack(hash: string, log: Log, me?: Connected) {
+  log("Waiting for Cardano to show the published rules");
+  const utxos = await untilFound(() => provider.fetchUTxOs(hash));
+  if (me) {
+    await untilFound(async () =>
+      (await provider.fetchAddressUTxOs(me.address)).some((u) => u.input.txHash === hash) ? [true] : [],
+    );
+  }
+  return utxos;
+}
+
 async function signAndSubmit(me: Connected, tx: string, log: Log): Promise<string> {
   const signed = await signWith(me, tx);
   return submitAndWait(signed, log);
@@ -110,10 +127,10 @@ export async function prepareOpen(
   const [first, second] = deployOrderScriptsParts(scripts, me.address);
   log("Publishing the order's scripts (1 of 2)");
   let hash = await signAndSubmit(me, await buildTx(me, first!, [seed]), log);
-  refs = scriptRefsOf(await provider.fetchUTxOs(hash));
+  refs = scriptRefsOf(await readBack(hash, log, me));
   log("Publishing the order's scripts (2 of 2)");
   hash = await signAndSubmit(me, await buildTx(me, [...second!, ...registerAdminParts(scripts, refs)], [seed]), log);
-  refs = { ...refs, ...scriptRefsOf(await provider.fetchUTxOs(hash)) };
+  refs = { ...refs, ...scriptRefsOf(await readBack(hash, log, me)) };
   log("Building the Open transaction");
   const parts = openOrderParts({
     terms,
