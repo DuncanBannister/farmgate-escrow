@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Farmgate: pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650;12..96,750&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --paper: #f3f5f1; --surface: #ffffff; --ink: #102a24; --ink-2: #4a5d56; --ink-3: #75867f;
+    --canopy: #1d5c45; --canopy-deep: #134232; --canopy-wash: #e4efe8;
+    --maize: #f0b429; --maize-wash: #fdf3d8; --rule: #d3dbd4;
+    --head: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+    --body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--body); color: var(--ink); background: #ccc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide {
+    width: 1280px; height: 720px; padding: 64px 80px; position: relative; overflow: hidden;
+    background: var(--paper); page-break-after: always; break-after: page; display: flex; flex-direction: column;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1, h2, h3 { font-family: var(--head); margin: 0; line-height: 1.08; letter-spacing: -0.015em; }
+  h1 { font-size: 76px; font-weight: 750; letter-spacing: -0.03em; }
+  h2 { font-size: 46px; font-weight: 750; max-width: 22ch; }
+  h3 { font-size: 24px; font-weight: 650; }
+  p { margin: 0; font-size: 22px; line-height: 1.5; color: var(--ink-2); max-width: 60ch; }
+  .num { font-variant-numeric: tabular-nums; }
+  .foot { position: absolute; left: 80px; right: 80px; bottom: 32px; display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-3); }
+  .mark { display: inline-flex; align-items: center; gap: 10px; font-family: var(--head); font-weight: 650; font-size: 18px; color: var(--ink); }
+  .lede { margin-top: 20px; }
+
+  /* Title */
+  .title { background: var(--canopy-deep); color: #fff; justify-content: space-between; }
+  .title h1 { color: #fff; max-width: 15ch; }
+  .title p { color: #cfe2d8; font-size: 26px; max-width: 46ch; }
+  .title .mark { color: #fff; font-size: 22px; }
+  .title .foot { color: #9dbcae; }
+  .title .link { font-family: var(--head); font-size: 24px; color: var(--maize); font-weight: 650; }
+  .receipt {
+    position: absolute; right: 80px; top: 150px; width: 330px; background: var(--surface); color: var(--ink);
+    border-radius: 6px; padding: 26px 28px; box-shadow: 0 18px 40px rgba(0,0,0,.25); transform: rotate(2.5deg);
+    font-size: 16px;
+  }
+  .receipt .row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--rule); }
+  .receipt .row:last-child { border-bottom: 0; }
+  .receipt .paid { background: var(--maize-wash); margin: 12px -28px -26px; padding: 16px 28px; border-radius: 0 0 6px 6px; display: flex; justify-content: space-between; font-weight: 700; font-size: 20px; }
+  .receipt h3 { font-size: 20px; margin-bottom: 10px; }
+
+  /* Problem */
+  .versus { display: flex; gap: 48px; margin-top: 28px; align-items: flex-end; }
+  .versus .big { font-family: var(--head); font-size: 168px; font-weight: 750; line-height: .9; letter-spacing: -0.04em; }
+  .versus .coop .big { color: var(--ink); }
+  .versus .mid .big { color: var(--ink-3); }
+  .versus .label { font-size: 20px; color: var(--ink-2); margin-top: 10px; max-width: 18ch; }
+  .source { position: absolute; left: 80px; right: 80px; bottom: 64px; font-size: 14px; color: var(--ink-3); }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 44px; }
+  .step { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 24px; }
+  .step .n { font-family: var(--head); font-weight: 750; font-size: 18px; color: var(--canopy); }
+  .step h3 { margin: 10px 0 10px; }
+  .step p { font-size: 17px; }
+  .step.gate { background: var(--maize-wash); border-color: #ecd391; }
+  .step.gate .n { color: #8a6106; }
+
+  /* Advance setting */
+  .scale { margin-top: 48px; }
+  .bar { height: 18px; border-radius: 9px; background: linear-gradient(90deg, var(--canopy-wash), var(--maize)); position: relative; }
+  .ticks { display: flex; justify-content: space-between; margin-top: 14px; font-family: var(--head); font-weight: 650; font-size: 22px; }
+  .ends { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; margin-top: 30px; }
+  .ends h3 { font-size: 21px; margin-bottom: 6px; }
+  .ends p { font-size: 17px; }
+
+  /* Proof */
+  table { border-collapse: collapse; width: 100%; margin-top: 30px; font-size: 18px; }
+  th { text-align: left; font-weight: 600; color: var(--ink-3); font-size: 15px; padding: 0 12px 10px 0; border-bottom: 1px solid var(--rule); }
+  td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  td.amt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  tr.gate td { background: var(--maize-wash); }
+  tr.gate td:first-child { padding-left: 10px; }
+  .tx { font-size: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  /* Two-column lists */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 56px; margin-top: 40px; }
+  .cols h3 { font-size: 22px; margin-bottom: 6px; }
+  .cols p { font-size: 18px; }
+
+  /* Business */
+  .money { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; margin-top: 36px; align-items: start; }
+  .money .fee { background: var(--canopy-deep); color: #fff; border-radius: 6px; padding: 32px; }
+  .money .fee .big { font-family: var(--head); font-size: 110px; font-weight: 750; line-height: 1; color: var(--maize); letter-spacing: -0.03em; }
+  .money .fee p { color: #cfe2d8; font-size: 19px; margin-top: 10px; }
+  .money .fee .eg { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.18); font-size: 17px; color: #fff; }
+  .qa h3 { font-size: 22px; margin-bottom: 6px; }
+  .qa p { font-size: 18px; margin-bottom: 22px; }
+
+  /* Stack */
+  .stack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 34px; }
+  .chip { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; }
+  .chip h3 { font-size: 20px; }
+  .chip p { font-size: 15.5px; margin-top: 6px; line-height: 1.45; }
+  .chip.lib { border-color: var(--canopy); background: var(--canopy-wash); }
+  .tests { display: flex; gap: 40px; margin-top: 26px; }
+  .tests div { font-size: 17px; color: var(--ink-2); }
+  .tests b { display: block; font-family: var(--head); font-size: 34px; color: var(--ink); font-weight: 750; }
+
+  /* Close */
+  .close { background: var(--canopy-deep); color: #fff; justify-content: center; }
+  .close h2 { color: #fff; font-size: 56px; max-width: 18ch; }
+  .close p { color: #cfe2d8; }
+  .close .links { margin-top: 40px; display: grid; gap: 14px; font-size: 22px; }
+  .close .links b { color: var(--maize); font-family: var(--head); font-weight: 650; display: inline-block; width: 120px; }
+  .close .foot { color: #9dbcae; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="slide title">
+  <span class="mark">
+    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1D5C45"/><path d="M8 23h16M11 23V13l5-4 5 4v10" stroke="#F0B429" stroke-width="2.4" fill="none" stroke-linejoin="round"/></svg>
+    Farmgate
+  </span>
+  <div>
+    <h1>The buyer pays up front. The farmer is paid at the gate.</h1>
+    <p class="lede">An escrow on Cardano that lets co-ops pay farmers on the day they deliver, using the buyer's money, held by the contract rather than by anyone.</p>
+  </div>
+  <span class="link">farmgate.duncandlb.workers.dev</span>
+  <div class="receipt">
+    <h3>Farm-gate receipt</h3>
+    <div class="row"><span>Farmer</span><span>Duncan</span></div>
+    <div class="row"><span>Delivered</span><span class="num">20 kg honey</span></div>
+    <div class="row"><span>Price to farmer</span><span class="num">8 ADA / kg</span></div>
+    <div class="row"><span>Advance</span><span class="num">50%</span></div>
+    <div class="paid"><span>Paid today</span><span class="num">80 ADA</span></div>
+  </div>
+  <div class="foot"><span>Cardano DevX Hackathon 2026</span><span>Duncan Bannister</span></div>
+</section>
+
+<!-- 2. Problem -->
+<section class="slide">
+  <h2>Co-ops pay farmers late, so farmers sell to middlemen for less.</h2>
+  <div class="versus">
+    <div class="coop"><div class="big num">41</div><div class="label">days for fair-trade co-ops to pay coffee growers in full</div></div>
+    <div class="mid"><div class="big num">9</div><div class="label">days for local middlemen, at a lower price</div></div>
+  </div>
+  <p class="lede" style="margin-top:26px">The co-op isn't slow by choice. It can't pay farmers until its own buyer pays it, and small co-ops have no cash to bridge the gap. Late payment drives side-selling, which weakens the co-op.</p>
+  <div class="source">Nicaragua: UMass PERI working paper 357. Ethiopia: late payment favoured side-selling (Agricultural and Food Economics, 2023).</div>
+  <div class="foot"><span>Farmgate</span><span>The problem</span></div>
+</section>
+
+<!-- 3. How an order works -->
+<section class="slide">
+  <h2>The buyer's money funds the farm gate, held in escrow.</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Co-op drafts the order</h3><p>Product, quantity, prices, farmers and the advance. The buyer gets a link to review it.</p></div>
+    <div class="step"><div class="n">2</div><h3>Buyer pre-finances</h3><p>The buyer and the co-op board sign the order open. The buyer deposits the full value into the escrow.</p></div>
+    <div class="step gate"><div class="n">3</div><h3>Farmer is paid at the gate</h3><p>Farmer and collector co-sign a receipt. The advance goes straight to the farmer.</p></div>
+    <div class="step"><div class="n">4</div><h3>Everyone settles</h3><p>The buyer confirms what arrived. Farmers, the co-op and Farmgate are paid; the rest returns to the buyer.</p></div>
+  </div>
+  <p class="lede" style="margin-top:36px">Nobody holds the money. The contract pays out only by these rules, and an unused order can always be refunded to the buyer after its deadline.</p>
+  <div class="foot"><span>Farmgate</span><span>How an order works</span></div>
+</section>
+
+<!-- 4. The advance setting -->
+<section class="slide">
+  <h2>Each order picks how much farmers get on delivery.</h2>
+  <div class="scale">
+    <div class="bar"></div>
+    <div class="ticks"><span>0%</span><span>30–60%</span><span>100%</span></div>
+  </div>
+  <div class="ends">
+    <div><h3>Pay after sale</h3><p>Farmers are paid in full at settlement. The buyer risks nothing before delivery is confirmed.</p></div>
+    <div><h3>Pooling, the co-op norm</h3><p>Cash at the farm gate, the balance after sale. How grain, dairy and coffee co-ops already pay.</p></div>
+    <div><h3>Paid in full on delivery</h3><p>Farmers get the whole farmer price at the gate. The buyer carries the most risk, shown up front.</p></div>
+  </div>
+  <p class="lede" style="margin-top:36px">Orders can be priced in ADA or a stablecoin, so neither side has to carry crypto price swings.</p>
+  <div class="foot"><span>Farmgate</span><span>The advance setting</span></div>
+</section>
+
+<!-- 5. Proof on preprod -->
+<section class="slide">
+  <h2>A real order, run today on Cardano preprod.</h2>
+  <p class="lede" style="font-size:19px">Honey, up to 100 kg. Buyer pays 10 ADA a kilo, farmers get 8, with a 50% advance. Five separate wallets: buyer, two board members, two farmers.</p>
+  <table>
+    <tr><th>Step</th><th>Who signed</th><th>Money</th><th>Transaction</th></tr>
+    <tr><td>Order opened</td><td>Buyer, Steve, Abdul</td><td class="amt"></td><td class="tx">b820358f…</td></tr>
+    <tr><td>Deposit</td><td>Buyer</td><td class="amt">1,000 ADA into escrow</td><td class="tx">f502d7ac…</td></tr>
+    <tr class="gate"><td>Farm-gate receipt, 20 kg</td><td>Duncan, Steve, Abdul</td><td class="amt">Duncan +80 ADA</td><td class="tx">47008e29…</td></tr>
+    <tr><td>Settlement, 20 kg accepted</td><td>Buyer, Steve, Abdul</td><td class="amt">Duncan +80, co-op +38, Farmgate +2, buyer 805 back</td><td class="tx">fbe63389…</td></tr>
+  </table>
+  <p class="lede" style="font-size:19px;margin-top:24px">Every payout matched the formula to the lovelace. Links to each transaction are in the README.</p>
+  <div class="foot"><span>Farmgate</span><span>Proof on preprod, 13 December 2026</span></div>
+</section>
+
+<!-- 6. Trust -->
+<section class="slide">
+  <h2>Built so that nobody has to be trusted.</h2>
+  <div class="cols">
+    <div><h3>Nobody acts alone</h3><p>Opening and settling need the buyer and the co-op board, M of N. Disputes go to an arbiter, who still needs one side.</p></div>
+    <div><h3>Every receipt is two-sided</h3><p>An advance is paid only when the farmer and the collector both sign, at the rate fixed in the order.</p></div>
+    <div><h3>Money goes only to the order's people</h3><p>Its farmers, the co-op, the buyer and Farmgate. No other address can be paid.</p></div>
+    <div><h3>Terms can't change</h3><p>An order's prices, farmers and advance are fixed into its contract when it opens.</p></div>
+    <div><h3>Advances are never clawed back</h3><p>What a farmer is paid at the gate is theirs.</p></div>
+    <div><h3>The buyer can always get out</h3><p>An unused order is refundable to the buyer once its deadline passes, with no signatures needed.</p></div>
+  </div>
+  <div class="foot"><span>Farmgate</span><span>Fraud and trust</span></div>
+</section>
+
+<!-- 7. Business -->
+<section class="slide">
+  <h2>A business, not a demo.</h2>
+  <div class="money">
+    <div class="fee">
+      <div class="big num">1%</div>
+      <p>of the accepted value of every settled order, paid to Farmgate by the contract itself. Nothing to invoice, nothing to chase.</p>
+      <div class="eg">A 10,000 ADA coffee order earns Farmgate 100 ADA. No fee on refunds or cancelled orders: we earn only when trade happens.</div>
+    </div>
+    <div class="qa">
+      <h3>Who pays</h3>
+      <p>The co-op, from the trade itself: 1% comes out of the accepted value at settlement, before the co-op's margin. Farmers' prices are never touched.</p>
+      <h3>Why it holds</h3>
+      <p>The fee is part of the contract. Even a co-op and a buyer building their own transaction can't open an order without it.</p>
+      <h3>Why now</h3>
+      <p>Cardano now has business smart accounts with multisig (IOG's ContractsLibrary), and stablecoins to price trade in.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Farmgate</span><span>Revenue model</span></div>
+</section>
+
+<!-- 8. How it's built -->
+<section class="slide">
+  <h2>Proven building blocks, two contracts of our own.</h2>
+  <div class="stack">
+    <div class="chip lib"><h3>ContractsLibrary</h3><p>IOG's smart wallet holds the escrow with M-of-N board approval; its allow-lists limit who can be paid and what can be deposited.</p></div>
+    <div class="chip"><h3>Aiken, Plutus V3</h3><p>order_rules guards every farm-gate receipt. order_admin allows only open, settle and refund.</p></div>
+    <div class="chip"><h3>MeshJS</h3><p>Builds and signs every transaction, in the browser and in tests.</p></div>
+    <div class="chip"><h3>React + Vite</h3><p>Separate views for the co-op, the buyer and the farmer, with Lace wallets.</p></div>
+    <div class="chip"><h3>Cloudflare + Demeter</h3><p>Hosted on a Worker; chain data through Demeter, with the API key kept server-side.</p></div>
+    <div class="chip"><h3>Yaci DevKit</h3><p>A local devnet where every order scenario runs end to end before preprod.</p></div>
+  </div>
+  <div class="tests">
+    <div><b class="num">63</b>on-chain checks, each rule caught by its own test</div>
+    <div><b class="num">7</b>full order scenarios on a devnet</div>
+    <div><b class="num">75</b>web app tests</div>
+  </div>
+  <div class="foot"><span>Farmgate</span><span>Technology</span></div>
+</section>
+
+<!-- 9. Roadmap -->
+<section class="slide">
+  <h2>Next: let investors fund the farm gate.</h2>
+  <div class="cols" style="grid-template-columns: 1.3fr 1fr 1fr;">
+    <div><h3>Investor pool</h3><p>Investors deposit stablecoins. The pool funds farmer advances against confirmed, escrowed orders and is repaid with interest at settlement, so buyers no longer have to pre-finance. Farmgate earns the spread.</p></div>
+    <div><h3>Mainnet</h3><p>A security review, Farmgate's mainnet fee key and a production stablecoin.</p></div>
+    <div><h3>Partial deposits</h3><p>Buyers deposit less than 100% once the pool can cover the difference.</p></div>
+  </div>
+  <p class="lede" style="margin-top:44px">Every settled order already builds the co-op an on-chain repayment record: the history an investor would want to see.</p>
+  <div class="foot"><span>Farmgate</span><span>Roadmap</span></div>
+</section>
+
+<!-- 10. Close -->
+<section class="slide close">
+  <h2>Paid at the gate. Settled by the rules.</h2>
+  <div class="links">
+    <div><b>Try it</b>farmgate.duncandlb.workers.dev (Lace on preprod)</div>
+    <div><b>Code</b>github.com/DuncanBannister/farmgate-escrow</div>
+    <div><b>Team</b>Duncan Bannister: design, contracts, web app, deployment</div>
+  </div>
+  <div class="foot"><span>Cardano DevX Hackathon 2026</span><span>Farmgate</span></div>
+</section>
+
+</body>
+</html>
