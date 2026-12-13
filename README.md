@@ -198,7 +198,7 @@ You can play every part from one wallet: every role starts out as your own addre
 3. **Co-op:** record a delivery. The farmer and the board sign the receipt, and the farmer's advance arrives straight away.
 4. **Buyer:** confirm what you accept and settle. Everyone is paid in one transaction.
 
-When a step needs someone else's signature, the app gives you a link to send them. To switch person in Lace, pick the account in Lace and click **Change account** in the app.
+When a step needs someone else's signature, the app gives you a link to send them. To switch person, pick the account in Lace and click **Change account** in the app. If the app still shows the old account, Lace is keeping this site tied to it: remove the site under Lace's **Settings → Authorised DApps**, then connect again.
 
 ## What's next
 
@@ -208,8 +208,13 @@ When a step needs someone else's signature, the app gives you a link to send the
 
 ## Learn more
 
+- [Protocol specification](spec/farmgate-escrow.md): every transaction, what its contract checks, and the guarantees they add up to
 - [Design](docs/superpowers/specs/2026-12-10-farmgate-escrow-design.md): actors, rules, the payment formula and the threats each rule answers
 - [Co-op payment research](docs/research/2026-12-11-coop-payment-models.md): how real co-ops pay farmers today
 - [Glossary](docs/learning/glossary.md): Cardano terms used in this project, in plain words
+
+## Team
+
+- **Duncan Bannister** ([@DuncanBannister](https://github.com/DuncanBannister)): design, smart contracts, web app and the preprod deployment
 
 Built for the Cardano DevX Hackathon 2026 with [Aiken](https://aiken-lang.org), [MeshJS](https://meshjs.dev), IOG's [ContractsLibrary](https://github.com/input-output-hk/contracts-library) and [Yaci DevKit](https://devkit.yaci.xyz). Started from a [cardano-init](https://github.com/input-output-hk/cardano-init) template.
