@@ -7,9 +7,10 @@ import { ApprovalList } from "../components/ApprovalList";
 import { Problem, TxLink, Working } from "../components/Bits";
 import { CopyLink } from "../components/CopyLink";
 import { OrderRows, cap } from "../components/OrderRows";
-import { type Connected, readBoard } from "../lib/chain";
+import { type Connected, NETWORK, readBoard } from "../lib/chain";
 import { type DraftForm, FEE_BPS, PLATFORM_FEE_ADDRESS, currencyOf, opensProposal, proposalFrom, termsFrom } from "../lib/draft";
 import { launchCoop } from "../lib/flows";
+import { TEST_DOLLAR } from "../lib/testDollars";
 import { keyFrom, short, toBaseUnits } from "../lib/input";
 import { type Proposal, decode, encode, linkTo } from "../lib/links";
 import { useMyOrders } from "../lib/orders";
@@ -542,6 +543,18 @@ export function DraftOrder({ me }: { me: Connected }) {
                 Token policy id
                 <input value={f.tokenPolicy} onChange={set("tokenPolicy")} placeholder="56 characters, 0–9 and a–f" />
               </label>
+              {NETWORK !== "mainnet" && (
+                <p className="fine">
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => setF({ ...f, tokenName: "tUSD", tokenPolicy: TEST_DOLLAR.policy })}
+                  >
+                    Use Farmgate test dollars (tUSD)
+                  </button>{" "}
+                  The buyer can get some on their Buyer page.
+                </p>
+              )}
             </>
           )}
         </div>

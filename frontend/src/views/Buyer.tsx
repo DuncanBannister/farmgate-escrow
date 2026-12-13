@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { WALLET_BASE_LOVELACE, advanceFor, isAda } from "farmgate-escrow-off-chain";
 
 import { ApprovalList } from "../components/ApprovalList";
-import { Problem, Working } from "../components/Bits";
+import { Problem, TxLink, Working } from "../components/Bits";
 import { Escrow } from "../components/Escrow";
 import { OrderRows, cap } from "../components/OrderRows";
-import { type Connected, findSettings, provider } from "../lib/chain";
+import { type Connected, NETWORK, findSettings, provider } from "../lib/chain";
 import { feeProblem, opensProposal, termsFrom } from "../lib/draft";
-import { prepareOpen } from "../lib/flows";
+import { getTestDollars, prepareOpen } from "../lib/flows";
+import { TEST_DOLLAR } from "../lib/testDollars";
 import { approveRoute, startApproval } from "../lib/handoff";
 import { type Proposal, decode } from "../lib/links";
 import { useMyOrders } from "../lib/orders";
@@ -96,7 +97,51 @@ export function BuyerHome({ me }: { me: Connected }) {
           }
         />
       </section>
+      {NETWORK !== "mainnet" && <TestDollars me={me} />}
     </>
+  );
+}
+
+/** On test networks: mint worthless test dollars, to try an order priced in a stablecoin. */
+function TestDollars({ me }: { me: Connected }) {
+  const [busy, setBusy] = useState(false);
+  const [log, setLog] = useState("");
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const get = async () => {
+    setBusy(true);
+    setError("");
+    setDone("");
+    try {
+      setDone(await getTestDollars(me, setLog));
+    } catch (e) {
+      setError(plainError(e));
+    } finally {
+      setBusy(false);
+      setLog("");
+    }
+  };
+  return (
+    <section className="section">
+      <h2>Test dollars</h2>
+      <p className="quiet">
+        To try an order priced in a stablecoin on {NETWORK}, get 10,000 Farmgate test dollars (tUSD). They are worth
+        nothing and anyone can mint them. Token policy id <span className="hash">{TEST_DOLLAR.policy}</span>.
+      </p>
+      <div className="actions-row">
+        <button disabled={busy} onClick={get}>
+          Get 10,000 test dollars
+        </button>
+        <span className="fine">One signature. Your wallet also sends about 1.2 ADA along with the tokens.</span>
+      </div>
+      <Working text={log} />
+      <Problem text={error} />
+      {done && (
+        <p className="note">
+          10,000 tUSD are on their way to your wallet. <TxLink hash={done} />
+        </p>
+      )}
+    </section>
   );
 }
 

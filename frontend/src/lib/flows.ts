@@ -18,7 +18,8 @@ import {
   settleParts,
 } from "farmgate-escrow-off-chain";
 
-import { type Connected, type LoadedOrder, NETWORK_ID, buildTx, provider, signWith, submitAndWait } from "./chain";
+import { type Connected, type LoadedOrder, NETWORK, NETWORK_ID, buildTx, provider, signWith, submitAndWait } from "./chain";
+import { testDollarParts } from "./testDollars";
 
 /** A built transaction waiting for signatures. */
 export interface Pending {
@@ -55,6 +56,15 @@ const approvalDeadline = (orderDeadline?: number) =>
 async function signAndSubmit(me: Connected, tx: string, log: Log): Promise<string> {
   const signed = await signWith(me, tx);
   return submitAndWait(signed, log);
+}
+
+// ------------------------------------------------------------ test dollars
+
+/** Mint 10,000 test dollars (tUSD) to the connected wallet. Test networks only. */
+export async function getTestDollars(me: Connected, log: Log): Promise<string> {
+  if (NETWORK === "mainnet") throw new Error("Test dollars exist only on test networks.");
+  log("Minting 10,000 test dollars to your wallet");
+  return signAndSubmit(me, await buildTx(me, testDollarParts(me.address)), log);
 }
 
 // ------------------------------------------------------------------ co-op
