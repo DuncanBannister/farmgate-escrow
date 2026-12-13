@@ -99,8 +99,18 @@ pub fn initial_state(terms: OrderTerms) -> OrderState {
   }
 }
 
+/// Farmgate's own payment key on preprod: every order's platform fee is paid
+/// to an address with this key, at exactly `platform_fee_bps`.
+pub const platform_fee_pkh: ByteArray =
+  #"418e210838367f8aeeae293ece2eb58b477b8b2d6cc55e363fe0281c"
+
+/// Farmgate's fee: 1% of the accepted value, in basis points.
+pub const platform_fee_bps: Int = 100
+
 /// Whether an order's terms are acceptable at opening:
-/// - advance between 0% and 100%, fee at most 10%, a positive quantity;
+/// - advance between 0% and 100%, a positive quantity;
+/// - the platform fee goes to Farmgate (`platform_fee_pkh`) at exactly
+///   `platform_fee_bps`, so no co-op or buyer can open an order without it;
 /// - the farmer price leaves room for the fee, so a fully funded escrow can
 ///   always pay settlement (`fp*10000 + bp*fee_bps <= bp*10000`);
 /// - 1 to `max_farmers` farmers, with addresses distinct from each other and
@@ -117,8 +127,8 @@ pub fn terms_valid(terms: OrderTerms) -> Bool {
   and {
     terms.advance_pct >= 0,
     terms.advance_pct <= 100,
-    terms.fee_bps >= 0,
-    terms.fee_bps <= 1000,
+    terms.fee_bps == platform_fee_bps,
+    terms.fee_address.payment_credential == VerificationKey(platform_fee_pkh),
     terms.max_units > 0,
     fp > 0,
     fp * 10000 + bp * terms.fee_bps <= bp * 10000,

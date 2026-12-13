@@ -43,7 +43,10 @@ import {
 } from "./order.js";
 import { orderScripts } from "./scripts.js";
 import { advanceFor, settle } from "./settlement.js";
-import { ADA, type Currency, type OrderTerms, unitOf } from "./terms.js";
+import { ADA, type Currency, type OrderTerms, PLATFORM_FEE_PKH, unitOf } from "./terms.js";
+
+// Every order pays its 1% fee to Farmgate: the contract refuses any other address.
+const feeAddress = serializeAddressObj(pubKeyAddress(PLATFORM_FEE_PKH), 0);
 
 const reachable = (await devnetReachable()) && bundledBlueprint !== null;
 if (!reachable && process.env.CARDANO_INIT_REQUIRE_DEVNET) {
@@ -69,14 +72,14 @@ async function signer(): Promise<Account> {
 
 describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
   const provider = makeProvider();
-  let buyer: Account, collector: Account, fee: Account, arbiter: Account;
+  let buyer: Account, collector: Account, arbiter: Account;
   let board: Account[];
   let settingsUtxo: Awaited<ReturnType<typeof provider.fetchUTxOs>>[number];
   let settingsPolicy: string;
 
   beforeAll(async () => {
     [buyer, collector] = await Promise.all([fundedAccount(provider), fundedAccount(provider)]);
-    [fee, arbiter] = await Promise.all([signer(), signer()]);
+    arbiter = await signer();
     board = await Promise.all([signer(), signer(), signer()]);
 
     // The co-op's board: any 2 of 3 must sign.
@@ -125,7 +128,7 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
       coopAddress: collector.address,
       collector: collector.keyHash,
       arbiter: arbiter.keyHash,
-      feeAddress: fee.enterpriseAddress,
+      feeAddress,
       settingsPolicy,
       settingsTokenName: "73657474696e6773",
       buyerPricePerUnit: 10_000_000n,
@@ -220,6 +223,7 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
     expect(order.state.totalCollected).toBe(1000n);
     const coopBefore = await lovelaceAt(provider, collector.address);
     const expected = settle(t, order.state, 1000n, order.lovelace);
+    const feeBefore = await lovelaceAt(provider, feeAddress);
     const parts = settleParts({
       terms: t,
       walletUtxo: order.utxo,
@@ -239,7 +243,7 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
     expect(await lovelaceAt(provider, farmers[1]!.enterpriseAddress)).toBe(
       advanceFor(t, 400n) + expected.farmerPayouts[1]!,
     );
-    expect(await lovelaceAt(provider, fee.enterpriseAddress)).toBe(expected.fee);
+    expect((await lovelaceAt(provider, feeAddress)) - feeBefore).toBe(expected.fee);
     expect((await lovelaceAt(provider, collector.address)) - coopBefore).toBe(expected.coop);
   }, 600_000);
 
@@ -388,6 +392,7 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
 
     const order = (await readOrder(provider, scripts, usd))!;
     const expected = settle(t, order.state, 1000n, order.amount);
+    const feeUsdBefore = await amountAt(provider, feeAddress, unit);
     const parts = settleParts({
       terms: t,
       walletUtxo: order.utxo,
@@ -407,6 +412,6 @@ describe.skipIf(!reachable)("order lifecycle (devnet)", () => {
     expect(await amountAt(provider, farmers[1]!.enterpriseAddress, unit)).toBe(
       advanceFor(t, 400n) + expected.farmerPayouts[1]!,
     );
-    expect(await amountAt(provider, fee.enterpriseAddress, unit)).toBe(expected.fee);
+    expect((await amountAt(provider, feeAddress, unit)) - feeUsdBefore).toBe(expected.fee);
   }, 600_000);
 });

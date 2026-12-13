@@ -1,7 +1,7 @@
 // From the co-op's draft form to a proposal, and from a proposal to the
 // order terms the buyer opens. Each check says what to fix.
 import { stringToHex } from "@meshsdk/core";
-import { ADA, type Currency, type OrderTerms } from "farmgate-escrow-off-chain";
+import { ADA, type Currency, type OrderTerms, PLATFORM_FEE_PKH } from "farmgate-escrow-off-chain";
 
 import { keyFrom, toBaseUnits } from "./input";
 import type { Party, Proposal } from "./links";
@@ -80,6 +80,9 @@ export function proposalFrom(
   platformFee = PLATFORM_FEE_ADDRESS,
 ): Proposal {
   if (!platformFee.trim()) fail("Farmgate's fee address isn't set. Add FEE_ADDRESS to .env at the project root.");
+  if (key(platformFee, "Farmgate fee") !== PLATFORM_FEE_PKH) {
+    fail("The FEE_ADDRESS in .env isn't Farmgate's, so Cardano would refuse the order. Copy it from .env.example.");
+  }
   if (!f.product.trim()) fail("Say what produce this order is for.");
   if (!f.unit.trim()) fail("Say what one unit is, such as a 60 kg bag.");
   const currency = currencyOf(f);

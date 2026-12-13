@@ -39,6 +39,13 @@ export const unitOf = (c: Currency) => (isAda(c) ? "lovelace" : c.policy + c.nam
  * Everything agreed when an order opens. Prices are in the currency's
  * smallest unit (lovelace for ADA) per unit of produce.
  */
+/**
+ * Farmgate's own payment key on preprod. The contract refuses to open an order
+ * whose platform fee isn't paid to this key at exactly PLATFORM_FEE_BPS.
+ */
+export const PLATFORM_FEE_PKH = "418e210838367f8aeeae293ece2eb58b477b8b2d6cc55e363fe0281c";
+export const PLATFORM_FEE_BPS = 100;
+
 export interface OrderTerms {
   seed: { txHash: string; outputIndex: number };
   product: string;

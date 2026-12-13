@@ -15,7 +15,8 @@ const buyer_pkh = #"b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
 
 const coop_pkh = #"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
 
-const fee_pkh = #"fefefefefefefefefefefefefefefefefefefefefefefefefefefefe"
+// Farmgate's own key: every order pays its 1% fee here.
+const fee_pkh = types.platform_fee_pkh
 
 const farmer_a = #"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
 
@@ -162,8 +163,30 @@ test terms_invalid_no_farmers() {
   !terms_valid(terms(60, []))
 }
 
+// The 1% platform fee must go to Farmgate: an order that pays it anywhere
+// else can't be opened, even by a co-op and buyer who build their own
+// transaction.
+test terms_invalid_fee_not_to_farmgate() {
+  !terms_valid(
+    OrderTerms {
+      ..terms(60, [farmer(farmer_a)]),
+      fee_address: address.from_verification_key(
+        #"fefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+      ),
+    },
+  )
+}
+
+test terms_invalid_fee_not_one_percent() {
+  and {
+    !terms_valid(OrderTerms { ..terms(60, [farmer(farmer_a)]), fee_bps: 0 }),
+    !terms_valid(OrderTerms { ..terms(60, [farmer(farmer_a)]), fee_bps: 99 }),
+    !terms_valid(OrderTerms { ..terms(60, [farmer(farmer_a)]), fee_bps: 101 }),
+  }
+}
+
 // The order fingerprint of the 60% one-farmer fixture. The off-chain code
 // (off-chain/src/terms.test.ts) must compute exactly this value.
 test fixture_terms_hash() {
-  types.terms_hash(terms(60, [farmer(farmer_a)])) == #"4f273ed94f50f3e9425b0a3cd5c428c9b6024d3a15dc5171e53541e87679f525"
+  types.terms_hash(terms(60, [farmer(farmer_a)])) == #"e43ee70b26889dbcb13f83f4ace8fc89bffef5f76f16b12c1fbe80215dd55f37"
 }

@@ -122,14 +122,18 @@ show this as a feature.)*
   "green coffee" and "60 kg bag". The validators treat quantities as whole
   numbers of `unit` and never interpret the labels;
 - buyer, co-op and arbiter keys;
-- the platform fee address;
+- the platform fee address: always **Farmgate's own key**
+  (`platform_fee_pkh`). The contract refuses to open an order whose fee goes
+  anywhere else (decided 13 Dec: the co-op used to fill this in itself, so a
+  co-op and buyer could have paid the fee to themselves);
 - `buyer_price_per_unit`: what the buyer pays the co-op;
 - `farmer_price_per_unit`: what the co-op pays farmers;
 - `max_units`;
 - `advance_pct`: any whole percentage from **0 to 100**. The frontend
   suggests 0%, 30% and 50%, and defaults to **50%**, matching the fair trade
   minimum. *My call on the default.*
-- `fee_bps`: default **100**, i.e. 1%;
+- `fee_bps`: exactly **100**, i.e. 1% (`platform_fee_bps`), checked at
+  opening;
 - `deadline`;
 - the list of **registered farmers** for this order (their payout addresses).
 
@@ -210,6 +214,7 @@ Steps:
 | Buyer non-payment | Buyer paid in full up front | Order design |
 | Buyer claw-back after receiving goods | No deadline refund once collections began; accepted units need the board's or the arbiter's agreement | `order_admin` |
 | Fee or farmer bypass via side deals | Every post-collection ending runs the settlement formula | `order_admin` + `order_rules` |
+| Co-op and buyer open an order that pays the fee to themselves, or at 0% | Opening checks the fee goes to Farmgate's key at exactly 1% | `order_admin` (`terms_valid`) |
 | Opaque books | Every receipt and payout is public on-chain | Ledger |
 
 **Honest limit, to state in the pitch:** the chain cannot see produce. A colluding
@@ -383,3 +388,9 @@ Candidate answers (Duncan to investigate):
 
 Builder: keep the shortfall rule isolated in the settlement arithmetic, so
 changing from (a) later is a local change.
+
+### Later: one fee key per network
+
+`platform_fee_pkh` is Farmgate's preprod key, written into the contract. A
+mainnet deployment needs its own key, best set through Aiken's per-network
+`[config]` in `aiken.toml` so the same source builds for each network.

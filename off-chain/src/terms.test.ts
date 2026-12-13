@@ -15,7 +15,7 @@ describe("order terms encoding", () => {
   it("fingerprint matches the one the chain computes", () => {
     // Pinned by `fixture_terms_hash` in on-chain/lib/farmgate/settlement.test.ak.
     expect(termsHash(terms(60, [farmer(farmerA)]))).toBe(
-      "4f273ed94f50f3e9425b0a3cd5c428c9b6024d3a15dc5171e53541e87679f525",
+      "e43ee70b26889dbcb13f83f4ace8fc89bffef5f76f16b12c1fbe80215dd55f37",
     );
   });
 

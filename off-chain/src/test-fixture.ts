@@ -2,11 +2,11 @@
 // so the off-chain code can be checked against the chain's own answers.
 import { pubKeyAddress, serializeAddressObj } from "@meshsdk/core";
 
-import { ADA, type Farmer, type OrderState, type OrderTerms, type Tally } from "./terms.js";
+import { ADA, PLATFORM_FEE_PKH, type Farmer, type OrderState, type OrderTerms, type Tally } from "./terms.js";
 
 export const buyerPkh = "b0".repeat(28);
 export const coopPkh = "c0".repeat(28);
-export const feePkh = "fe".repeat(28);
+export const feePkh = PLATFORM_FEE_PKH;
 export const farmerA = "a1".repeat(28);
 export const farmerB = "a2".repeat(28);
 

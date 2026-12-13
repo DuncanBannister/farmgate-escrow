@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pubKeyAddress, serializeAddressObj } from "@meshsdk/core";
-import { ADA } from "farmgate-escrow-off-chain";
+import { ADA, PLATFORM_FEE_PKH } from "farmgate-escrow-off-chain";
 
 import { type DraftForm, FEE_BPS, feeProblem, opensProposal, proposalFrom, termsFrom } from "./draft";
 import { decode, encode } from "./links";
@@ -9,7 +9,7 @@ import type { SavedCoop } from "./store";
 const addr =
   "addr_test1qzhg7cyklvnqxmq6l6kcrfru904mp5xmpj6eegmudq2m2gdp8lxtfkc6pp2w3pwf043uxgtl3gdhsr6jpr9un4a0sq0szjmcn3";
 const NOW = Date.UTC(2026, 11, 11, 12);
-const platform = serializeAddressObj(pubKeyAddress("c3".repeat(28)), 0);
+const platform = serializeAddressObj(pubKeyAddress(PLATFORM_FEE_PKH), 0);
 
 const coop: SavedCoop = {
   name: "Kiambu Growers",
@@ -81,6 +81,9 @@ describe("the platform fee", () => {
     const p = proposalFrom({ ...form(), feeAddress: addr } as DraftForm, coop, NOW, platform);
     expect(p.feeAddress).toBe(platform);
     expect(p.feeBps).toBe(FEE_BPS);
+  });
+  it("refuses a fee address the contract would reject", () => {
+    expect(() => proposalFrom(form(), coop, NOW, addr)).toThrow(/FEE_ADDRESS.*isn't Farmgate's/);
   });
   it("can't be drafted until Farmgate's fee address is set", () => {
     expect(() => proposalFrom(form(), coop, NOW, "")).toThrow(/FEE_ADDRESS/);

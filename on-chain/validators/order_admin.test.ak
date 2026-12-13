@@ -48,7 +48,8 @@ const coop_pkh = #"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
 
 const arbiter_pkh = #"abababababababababababababababababababababababababababab"
 
-const fee_pkh = #"fefefefefefefefefefefefefefefefefefefefefefefefefefefefe"
+// Farmgate's own key: every order pays its 1% fee here.
+const fee_pkh = types.platform_fee_pkh
 
 const farmer_a = #"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
 
@@ -207,6 +208,23 @@ test open_valid() {
       standard_spenders(initial_state(order_terms())),
       [buyer_pkh, board_1, board_2],
     ),
+  )
+}
+
+// Opening an order whose platform fee goes anywhere but Farmgate is refused,
+// whoever signs it.
+test fail_open_fee_not_to_farmgate() fail {
+  let t = OrderTerms {
+    ..order_terms(),
+    fee_address: addr(
+      #"fefefefefefefefefefefefefefefefefefefefefefefefefefefefe",
+    ),
+  }
+  order_admin.order_admin.withdraw(
+    t,
+    Open,
+    Script(admin_hash),
+    open_tx(standard_spenders(initial_state(t)), [buyer_pkh, board_1, board_2]),
   )
 }
 
